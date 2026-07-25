@@ -1,8 +1,11 @@
 <template>
   <view class="become">
-    <tl-navbar title="成为教师" />
-
     <view class="become__hero">
+      <view :style="{ height: statusBarHeight + 'px' }"></view>
+      <view class="become__nav">
+        <text class="become__back" @click="back">‹</text>
+        <text class="become__nav-title">成为教师</text>
+      </view>
       <view class="become__hero-icon">
         <tl-icon name="blackboard" :size="100" color="#ffffff" />
       </view>
@@ -33,6 +36,7 @@
 export default {
   data() {
     return {
+      statusBarHeight: 20,
       benefits: [
         { icon: 'calendar-check', name: '自由安排教学时间', desc: '自主排课，时间灵活可控' },
         { icon: 'users', name: '拓展学生资源', desc: '平台海量学员，精准匹配生源' },
@@ -40,7 +44,14 @@ export default {
       ]
     }
   },
+  created() {
+    const info = uni.getSystemInfoSync()
+    this.statusBarHeight = info.statusBarHeight || 20
+  },
   methods: {
+    back() {
+      uni.navigateBack()
+    },
     apply() {
       uni.navigateTo({ url: '/pages/common/teacher-apply/index' })
     }
@@ -54,14 +65,35 @@ export default {
   background: #F5F7FB;
 }
 .become__hero {
-  background: linear-gradient(160deg, #122A54, #2B4ACB);
-  padding: 60rpx 48rpx 120rpx;
+  background: linear-gradient(160deg, #0E1E3E, #122A54 55%, #2B4ACB);
+  padding: 0 48rpx 120rpx;
   text-align: center;
+}
+.become__nav {
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  position: relative;
+  margin: 0 -16rpx;
+}
+.become__back {
+  color: #ffffff;
+  font-size: 56rpx;
+  line-height: 1;
+  padding: 0 20rpx 6rpx 0;
+}
+.become__nav-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 600;
 }
 .become__hero-icon {
   width: 180rpx;
   height: 180rpx;
-  margin: 20rpx auto 0;
+  margin: 40rpx auto 0;
   background: rgba(255, 255, 255, 0.12);
   border-radius: 48rpx;
   display: flex;

@@ -1,26 +1,28 @@
 <template>
   <view class="auth">
-    <tl-navbar title="微信授权登录" />
+    <view :style="{ height: statusBarHeight + 'px' }"></view>
+    <view class="auth__nav">
+      <text class="auth__back" @click="skip">‹</text>
+    </view>
 
     <view class="auth__body">
-      <view class="auth__head">
-        <view class="auth__title">微信授权登录</view>
-        <view class="auth__sub">登录后可体验更多功能</view>
+      <view class="auth__shield">
+        <tl-icon name="shield-check" :size="110" color="#ffffff" />
       </view>
-
-      <view class="auth__illus">
-        <view class="auth__shield">
-          <tl-icon name="shield-check" :size="120" color="#2B4ACB" />
-        </view>
-      </view>
+      <view class="auth__title">微信授权登录</view>
+      <view class="auth__sub">登录后可体验 TutorLink 更多功能</view>
 
       <view class="auth__points">
         <view class="auth__point">
-          <tl-icon name="user" :size="28" color="#2B4ACB" />
+          <view class="auth__point-icon">
+            <tl-icon name="user" :size="28" color="#ffffff" />
+          </view>
           <text class="auth__point-text">获取你的昵称、头像</text>
         </view>
         <view class="auth__point">
-          <tl-icon name="lock" :size="28" color="#2B4ACB" />
+          <view class="auth__point-icon">
+            <tl-icon name="lock" :size="28" color="#ffffff" />
+          </view>
           <text class="auth__point-text">保障你的账号安全</text>
         </view>
       </view>
@@ -28,7 +30,7 @@
 
     <view class="auth__foot">
       <view class="auth__wx-btn" @click="go('/pages/login/identity/index')">
-        <tl-icon name="wechat" :size="34" color="#ffffff" />
+        <tl-icon name="wechat" :size="34" color="#122A54" />
         <text class="auth__wx-text">微信授权登录</text>
       </view>
       <view class="auth__skip" @click="skip">暂不登录</view>
@@ -38,6 +40,15 @@
 
 <script>
 export default {
+  data() {
+    return {
+      statusBarHeight: 20
+    }
+  },
+  created() {
+    const info = uni.getSystemInfoSync()
+    this.statusBarHeight = info.statusBarHeight || 20
+  },
   methods: {
     go(url) {
       uni.navigateTo({ url })
@@ -52,72 +63,93 @@ export default {
 <style scoped>
 .auth {
   min-height: 100vh;
-  background: #ffffff;
+  background: linear-gradient(180deg, #0E1E3E 0%, #122A54 55%, #1B3868 100%);
   display: flex;
   flex-direction: column;
 }
+.auth__nav {
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 32rpx;
+}
+.auth__back {
+  color: #ffffff;
+  font-size: 56rpx;
+  line-height: 1;
+  padding: 0 20rpx 6rpx 0;
+}
 .auth__body {
   flex: 1;
-  padding: 40rpx 56rpx 0;
-}
-.auth__head {
-  text-align: center;
-  margin-top: 40rpx;
-}
-.auth__title {
-  font-size: 40rpx;
-  font-weight: 700;
-  color: #1F2A44;
-}
-.auth__sub {
-  font-size: 26rpx;
-  color: #8A94A6;
-  margin-top: 16rpx;
-}
-.auth__illus {
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
-  margin-top: 90rpx;
+  padding: 0 56rpx;
 }
 .auth__shield {
-  width: 260rpx;
-  height: 260rpx;
-  background: #EAF0FF;
+  width: 240rpx;
+  height: 240rpx;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2rpx solid rgba(255, 255, 255, 0.16);
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 20rpx 60rpx rgba(43, 74, 203, 0.15);
+}
+.auth__title {
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #ffffff;
+  margin-top: 56rpx;
+}
+.auth__sub {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 18rpx;
 }
 .auth__points {
-  margin-top: 90rpx;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  margin-top: 72rpx;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 24rpx;
+  padding: 36rpx 40rpx;
 }
 .auth__point {
   display: flex;
   align-items: center;
-  margin-bottom: 24rpx;
 }
-.auth__point-text {
-  font-size: 26rpx;
-  color: #4A5568;
-  margin-left: 14rpx;
+.auth__point + .auth__point {
+  margin-top: 30rpx;
 }
-.auth__foot {
-  padding: 0 56rpx 80rpx;
-}
-.auth__wx-btn {
-  height: 92rpx;
-  background: #122A54;
-  border-radius: 46rpx;
+.auth__point-icon {
+  width: 56rpx;
+  height: 56rpx;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 16rpx;
   display: flex;
   align-items: center;
   justify-content: center;
 }
+.auth__point-text {
+  font-size: 27rpx;
+  color: rgba(255, 255, 255, 0.85);
+  margin-left: 20rpx;
+}
+.auth__foot {
+  padding: 40rpx 56rpx 90rpx;
+}
+.auth__wx-btn {
+  height: 96rpx;
+  background: #ffffff;
+  border-radius: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.2);
+}
 .auth__wx-text {
-  color: #ffffff;
+  color: #122A54;
   font-size: 32rpx;
   font-weight: 600;
   margin-left: 14rpx;
@@ -125,7 +157,7 @@ export default {
 .auth__skip {
   text-align: center;
   font-size: 26rpx;
-  color: #8A94A6;
-  margin-top: 28rpx;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 30rpx;
 }
 </style>

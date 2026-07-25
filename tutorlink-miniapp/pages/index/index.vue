@@ -10,7 +10,7 @@
     </view>
 
     <view class="launch__foot">
-      <view class="launch__wx-btn" @click="go('/pages/login/authorize/index')">
+      <view class="launch__wx-btn" @click="onWxLogin">
         <tl-icon name="wechat" :size="36" color="#122A54" />
         <text class="launch__wx-text">微信一键登录</text>
       </view>
@@ -25,8 +25,12 @@
 <script>
 export default {
   methods: {
-    go(url) {
-      uni.navigateTo({ url })
+    onWxLogin() {
+      uni.showLoading({ title: '授权登录中', mask: true })
+      setTimeout(() => {
+        uni.hideLoading()
+        uni.navigateTo({ url: '/pages/login/identity/index' })
+      }, 600)
     }
   }
 }

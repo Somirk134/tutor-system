@@ -1,13 +1,17 @@
 <template>
   <view class="identity">
-    <tl-navbar title="完善身份信息" />
-
-    <view class="identity__head">
-      <view class="identity__title">完善身份信息</view>
-      <view class="identity__sub">请选择您的身份（可多选）</view>
+    <view class="identity__hero">
+      <view :style="{ height: statusBarHeight + 'px' }"></view>
+      <view class="identity__nav">
+        <text class="identity__back" @click="back">‹</text>
+      </view>
+      <view class="identity__head">
+        <view class="identity__title">完善身份信息</view>
+        <view class="identity__sub">请选择您的身份（可多选）</view>
+      </view>
     </view>
 
-    <view class="identity__list">
+    <view class="identity__sheet">
       <view
         class="identity__item"
         v-for="(r, i) in roles"
@@ -26,11 +30,11 @@
           <tl-icon v-if="r.checked" name="check" :size="24" color="#ffffff" />
         </view>
       </view>
-    </view>
 
-    <view class="identity__foot">
-      <view class="btn-primary" @click="confirm">完成</view>
-      <view class="identity__tip">可在「我的-设置」中切换身份</view>
+      <view class="identity__foot">
+        <view class="btn-primary" @click="confirm">完成</view>
+        <view class="identity__tip">可在「我的-设置」中切换身份</view>
+      </view>
     </view>
   </view>
 </template>
@@ -39,6 +43,7 @@
 export default {
   data() {
     return {
+      statusBarHeight: 20,
       roles: [
         { icon: 'users', name: '我是家长', desc: '为孩子寻找合适的老师', checked: true },
         { icon: 'cap', name: '我是学生', desc: '提升学习成绩，规划未来', checked: false },
@@ -46,7 +51,14 @@ export default {
       ]
     }
   },
+  created() {
+    const info = uni.getSystemInfoSync()
+    this.statusBarHeight = info.statusBarHeight || 20
+  },
   methods: {
+    back() {
+      uni.navigateBack()
+    },
     toggle(i) {
       this.roles[i].checked = !this.roles[i].checked
     },
@@ -69,26 +81,45 @@ export default {
 <style scoped>
 .identity {
   min-height: 100vh;
-  background: #ffffff;
+  background: linear-gradient(180deg, #0E1E3E 0%, #122A54 60%, #1B3868 100%);
   display: flex;
   flex-direction: column;
 }
+.identity__hero {
+  padding-bottom: 56rpx;
+}
+.identity__nav {
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  padding: 0 32rpx;
+}
+.identity__back {
+  color: #ffffff;
+  font-size: 56rpx;
+  line-height: 1;
+  padding: 0 20rpx 6rpx 0;
+}
 .identity__head {
-  padding: 60rpx 48rpx 0;
+  padding: 24rpx 48rpx 0;
 }
 .identity__title {
-  font-size: 42rpx;
+  font-size: 46rpx;
   font-weight: 700;
-  color: #1F2A44;
+  color: #ffffff;
 }
 .identity__sub {
   font-size: 26rpx;
-  color: #8A94A6;
+  color: rgba(255, 255, 255, 0.6);
   margin-top: 16rpx;
 }
-.identity__list {
+.identity__sheet {
   flex: 1;
-  padding: 48rpx 48rpx 0;
+  background: #ffffff;
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 56rpx 48rpx 0;
+  display: flex;
+  flex-direction: column;
 }
 .identity__item {
   display: flex;
@@ -106,7 +137,7 @@ export default {
 .identity__icon {
   width: 92rpx;
   height: 92rpx;
-  background: #ffffff;
+  background: #EAF0FF;
   border-radius: 24rpx;
   display: flex;
   align-items: center;
@@ -140,7 +171,8 @@ export default {
   border-color: #2B4ACB;
 }
 .identity__foot {
-  padding: 0 48rpx 80rpx;
+  margin-top: auto;
+  padding: 40rpx 0 80rpx;
 }
 .identity__tip {
   text-align: center;

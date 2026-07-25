@@ -1,30 +1,41 @@
 <template>
-  <view class="page-no-tab">
-    <tl-navbar title="身份管理" />
-
-    <view class="sec-title">我的身份（可多选开通）</view>
-    <view class="card idm" v-for="(r, i) in roles" :key="i" :class="{ active: r.opened }">
-      <view class="idm__icon" :class="{ active: r.opened }">
-        <tl-icon :name="r.icon" :size="40" :color="r.opened ? '#ffffff' : '#2B4ACB'" />
+  <view class="idm">
+    <view class="idm__hero">
+      <view :style="{ height: statusBarHeight + 'px' }"></view>
+      <view class="idm__nav">
+        <text class="idm__back" @click="back">‹</text>
+        <text class="idm__nav-title">身份管理</text>
       </view>
-      <view class="flex-1">
-        <view class="idm__name">{{ r.name }}</view>
-        <view class="idm__desc">{{ r.desc }}</view>
+      <view class="idm__head">
+        <view class="idm__title">我的身份</view>
+        <view class="idm__sub">可开通多个身份，自由切换使用</view>
       </view>
-      <view v-if="r.opened" class="idm__state">
-        <tl-icon name="check-circle" :size="26" color="#2B4ACB" />
-        <text class="idm__state-text">已开通</text>
-      </view>
-      <view v-else class="idm__apply" @click="apply(r)">去开通</view>
     </view>
 
-    <view class="tip">
-      <tl-icon name="info" :size="26" color="#8A94A6" />
-      <text class="tip__text">开通多个身份后，可在「切换身份」中自由切换，各身份数据独立展示</text>
-    </view>
+    <view class="idm__sheet">
+      <view class="idm__item" v-for="(r, i) in roles" :key="i" :class="{ active: r.opened }">
+        <view class="idm__icon" :class="{ active: r.opened }">
+          <tl-icon :name="r.icon" :size="44" :color="r.opened ? '#ffffff' : '#2B4ACB'" />
+        </view>
+        <view class="flex-1">
+          <view class="idm__name">{{ r.name }}</view>
+          <view class="idm__desc">{{ r.desc }}</view>
+        </view>
+        <view v-if="r.opened" class="idm__state">
+          <tl-icon name="check-circle" :size="26" color="#2B4ACB" />
+          <text class="idm__state-text">已开通</text>
+        </view>
+        <view v-else class="idm__apply" @click="apply(r)">去开通</view>
+      </view>
 
-    <view class="idm__foot">
-      <view class="btn-primary" @click="back">我知道了</view>
+      <view class="idm__tip">
+        <tl-icon name="info" :size="26" color="#8A94A6" />
+        <text class="idm__tip-text">开通多个身份后，可在「切换身份」中自由切换，各身份数据独立展示</text>
+      </view>
+
+      <view class="idm__foot">
+        <view class="btn-primary" @click="back">我知道了</view>
+      </view>
     </view>
   </view>
 </template>
@@ -33,12 +44,17 @@
 export default {
   data() {
     return {
+      statusBarHeight: 20,
       roles: [
         { icon: 'users', name: '家长身份', desc: '为孩子寻找合适的老师', opened: true },
         { icon: 'cap', name: '学生身份', desc: '提升学习成绩，规划未来', opened: true },
         { icon: 'blackboard', name: '教师身份', desc: '自由授课，成就更多学生', opened: false }
       ]
     }
+  },
+  created() {
+    const info = uni.getSystemInfoSync()
+    this.statusBarHeight = info.statusBarHeight || 20
   },
   methods: {
     apply(r) {
@@ -54,42 +70,92 @@ export default {
 </script>
 
 <style scoped>
-.sec-title {
-  font-size: 26rpx;
-  color: #8A94A6;
-  padding: 32rpx 32rpx 16rpx;
-}
 .idm {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0E1E3E 0%, #122A54 60%, #1B3868 100%);
+  display: flex;
+  flex-direction: column;
+}
+.idm__hero {
+  padding-bottom: 56rpx;
+}
+.idm__nav {
+  height: 88rpx;
   display: flex;
   align-items: center;
-  border: 3rpx solid transparent;
+  padding: 0 32rpx;
+  position: relative;
 }
-.idm.active {
+.idm__back {
+  color: #ffffff;
+  font-size: 56rpx;
+  line-height: 1;
+  padding: 0 20rpx 6rpx 0;
+}
+.idm__nav-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffffff;
+  font-size: 34rpx;
+  font-weight: 600;
+}
+.idm__head {
+  padding: 24rpx 48rpx 0;
+}
+.idm__title {
+  font-size: 46rpx;
+  font-weight: 700;
+  color: #ffffff;
+}
+.idm__sub {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.6);
+  margin-top: 16rpx;
+}
+.idm__sheet {
+  flex: 1;
+  background: #ffffff;
+  border-radius: 40rpx 40rpx 0 0;
+  padding: 56rpx 48rpx 0;
+  display: flex;
+  flex-direction: column;
+}
+.idm__item {
+  display: flex;
+  align-items: center;
+  background: #F5F7FB;
+  border: 3rpx solid transparent;
+  border-radius: 24rpx;
+  padding: 32rpx 28rpx;
+  margin-bottom: 28rpx;
+}
+.idm__item.active {
   background: #EAF0FF;
   border-color: #2B4ACB;
 }
 .idm__icon {
-  width: 84rpx;
-  height: 84rpx;
+  width: 92rpx;
+  height: 92rpx;
   background: #EAF0FF;
-  border-radius: 22rpx;
+  border-radius: 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-right: 22rpx;
+  margin-right: 24rpx;
 }
 .idm__icon.active {
   background: #2B4ACB;
 }
 .idm__name {
-  font-size: 30rpx;
+  font-size: 32rpx;
   font-weight: 600;
   color: #1F2A44;
 }
 .idm__desc {
   font-size: 24rpx;
   color: #8A94A6;
-  margin-top: 6rpx;
+  margin-top: 8rpx;
 }
 .idm__state {
   display: flex;
@@ -107,18 +173,20 @@ export default {
   border-radius: 999rpx;
   padding: 12rpx 32rpx;
 }
-.tip {
+.idm__tip {
   display: flex;
   align-items: flex-start;
-  padding: 24rpx 40rpx;
+  justify-content: center;
+  margin-top: 8rpx;
 }
-.tip__text {
+.idm__tip-text {
   font-size: 22rpx;
   color: #8A94A6;
   margin-left: 12rpx;
   line-height: 1.6;
 }
 .idm__foot {
-  padding: 24rpx 32rpx 60rpx;
+  margin-top: auto;
+  padding: 40rpx 0 80rpx;
 }
 </style>
