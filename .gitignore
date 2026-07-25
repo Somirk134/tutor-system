@@ -1,0 +1,53 @@
+# ---------- IDE ----------
+.idea/
+*.iml
+.vscode/
+*.swp
+*.swo
+
+# ---------- Node / 前端 (tutorlink-admin-web) ----------
+node_modules/
+dist/
+dist-ssr/
+*.local
+.eslintcache
+.stylelintcache
+.vite/
+coverage/
+
+# npm / yarn / pnpm 日志
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ---------- Java / Maven 后端 ----------
+target/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+.mvn/wrapper/maven-wrapper.jar
+
+# ---------- 环境变量 / 敏感配置 ----------
+.env
+.env.local
+.env.*.local
+
+# ---------- 日志 ----------
+logs/
+*.log
+
+# ---------- 操作系统 ----------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---------- 临时文件 ----------
+*.tmp
+*.bak
+~$*
