@@ -162,6 +162,6 @@ export default {
 }
 .mistake__analysis {
   font-size: 25rpx;
-  color: #3E6AE1;
+  color: #2B4ACB;
 }
 </style>

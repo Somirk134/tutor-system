@@ -1,6 +1,6 @@
 <template>
   <view class="page">
-    <tl-navbar title="消息中心" right-icon="⊕" />
+    <tl-navbar title="消息中心" :show-back="false" />
 
     <!-- 消息分类入口 -->
     <view class="cats card" style="margin-top:24rpx;">
@@ -40,17 +40,17 @@ export default {
   data() {
     return {
       cats: [
-        { icon: 'horn', label: '系统消息', bg: '#EAF0FF', color: '#3E6AE1', count: 2 },
-        { icon: 'list', label: '订单消息', bg: '#FFF1E8', color: '#F2622B', count: 1 },
-        { icon: 'book', label: '课程消息', bg: '#E6F7EF', color: '#1DB380', count: 3 },
-        { icon: 'chat', label: '互动消息', bg: '#E8ECF5', color: '#122A54', count: 1 }
+        { icon: 'horn', label: '系统消息', bg: '#EAF0FF', color: '#2B4ACB', count: 2 },
+        { icon: 'list', label: '订单消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 },
+        { icon: 'book', label: '课程消息', bg: '#EAF0FF', color: '#2B4ACB', count: 3 },
+        { icon: 'chat', label: '互动消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 }
       ],
       messages: [
-        { icon: 'book', bg: '#E6F7EF', color: '#1DB380', title: '课程提醒', desc: '您有一节课程即将开始', time: '18:30' },
-        { icon: 'list', bg: '#EAF0FF', color: '#3E6AE1', title: '作业提醒', desc: '李老师布置了新的作业', time: '昨天' },
-        { icon: 'horn', bg: '#E8ECF5', color: '#122A54', title: '系统通知', desc: '您的订单已支付成功', time: '05-20' },
-        { icon: 'chat', bg: '#FFF1E8', color: '#F2622B', title: '互动消息', desc: '李老师回复了您的问题', time: '05-18' },
-        { icon: 'gift', bg: '#FDEBEC', color: '#E5484D', title: '优惠活动', desc: '限时优惠活动开始啦', time: '05-16' }
+        { icon: 'book', bg: '#EAF0FF', color: '#2B4ACB', title: '课程提醒', desc: '您有一节课程即将开始', time: '18:30' },
+        { icon: 'list', bg: '#EAF0FF', color: '#2B4ACB', title: '作业提醒', desc: '李老师布置了新的作业', time: '昨天' },
+        { icon: 'horn', bg: '#EAF0FF', color: '#2B4ACB', title: '系统通知', desc: '您的订单已支付成功', time: '05-20' },
+        { icon: 'chat', bg: '#EAF0FF', color: '#2B4ACB', title: '互动消息', desc: '李老师回复了您的问题', time: '05-18' },
+        { icon: 'gift', bg: '#EAF0FF', color: '#2B4ACB', title: '优惠活动', desc: '限时优惠活动开始啦', time: '05-16' }
       ]
     }
   }
@@ -113,7 +113,7 @@ export default {
 .more {
   text-align: center;
   font-size: 26rpx;
-  color: #3E6AE1;
+  color: #2B4ACB;
   padding: 20rpx 0 40rpx;
 }
 </style>

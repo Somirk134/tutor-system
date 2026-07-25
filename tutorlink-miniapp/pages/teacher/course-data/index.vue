@@ -47,7 +47,7 @@
         <text class="t-title">数据趋势</text>
         <view class="legend">
           <text class="legend__item"><text class="legend__dot" style="background:#22A06B;"></text>流览量</text>
-          <text class="legend__item"><text class="legend__dot" style="background:#3E6AE1;"></text>咨询量</text>
+          <text class="legend__item"><text class="legend__dot" style="background:#2B4ACB;"></text>咨询量</text>
           <text class="legend__item"><text class="legend__dot" style="background:#F7A400;"></text>成交量</text>
         </view>
       </view>
@@ -79,7 +79,7 @@ export default {
       ],
       series: [
         { color: '#22A06B', data: [40, 55, 45, 70, 60, 90, 80, 110, 100] },
-        { color: '#3E6AE1', data: [20, 28, 24, 40, 32, 52, 46, 66, 58] },
+        { color: '#2B4ACB', data: [20, 28, 24, 40, 32, 52, 46, 66, 58] },
         { color: '#F7A400', data: [8, 12, 10, 18, 15, 26, 22, 34, 30] }
       ]
     }

@@ -6,7 +6,7 @@
     <view class="card menu" style="margin-top:24rpx;">
       <view class="menu__row" v-for="(m, i) in menus" :key="i">
         <view class="flex">
-          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#3E6AE1" /></view>
+          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#2B4ACB" /></view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <view class="flex">

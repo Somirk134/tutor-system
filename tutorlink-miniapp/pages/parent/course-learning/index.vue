@@ -31,7 +31,7 @@
       <view class="tools">
         <view class="tools__item" v-for="(t, i) in tools" :key="i">
           <view class="tools__icon">
-            <tl-icon :name="t.icon" :size="40" color="#3E6AE1" />
+            <tl-icon :name="t.icon" :size="40" color="#2B4ACB" />
           </view>
           <text class="tools__label">{{ t.label }}</text>
         </view>

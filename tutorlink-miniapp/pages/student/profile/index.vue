@@ -1,6 +1,6 @@
 <template>
   <view class="page">
-    <tl-navbar title="我的" right-icon="⊕" />
+    <tl-navbar title="我的" :show-back="false" />
 
     <!-- 用户信息头部 -->
     <view class="prof-head">
@@ -30,9 +30,9 @@
 
     <!-- 功能菜单 -->
     <view class="card menu">
-      <view class="menu__row" v-for="(m, i) in menus" :key="i" @click="m.url && go(m.url)">
+      <view class="menu__row" v-for="(m, i) in menus" :key="i" @click="onMenu(m)">
         <view class="flex">
-          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#3E6AE1" /></view>
+          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#2B4ACB" /></view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <text class="menu__arrow">›</text>
@@ -41,8 +41,8 @@
 
     <!-- 其他入口 -->
     <view class="card others">
-      <view class="others__item" v-for="(o, i) in others" :key="i">
-        <view class="others__icon"><tl-icon :name="o.icon" :size="38" color="#4A5568" /></view>
+      <view class="others__item" v-for="(o, i) in others" :key="i" @click="onMenu(o)">
+        <view class="others__icon"><tl-icon :name="o.icon" :size="38" color="#2B4ACB" /></view>
         <text class="others__label">{{ o.label }}</text>
       </view>
     </view>
@@ -59,18 +59,26 @@ export default {
         { icon: 'list', label: '我的订单', url: '' },
         { icon: 'star', label: '我的收藏', url: '' },
         { icon: 'ticket', label: '我的优惠券', url: '' },
-        { icon: 'file-text', label: '我的资料', url: '' }
+        { icon: 'file-text', label: '我的资料', url: '' },
+        { icon: 'swap', label: '切换身份', url: '/pages/common/role-switch/index' }
       ],
       others: [
-        { icon: 'gear', label: '设置' },
-        { icon: 'headset', label: '帮助与反馈' },
-        { icon: 'info', label: '关于我们' }
+        { icon: 'gear', label: '设置', url: '/pages/common/settings/index' },
+        { icon: 'headset', label: '帮助与反馈', url: '' },
+        { icon: 'info', label: '关于我们', url: '' }
       ]
     }
   },
   methods: {
     go(url) {
       uni.navigateTo({ url })
+    },
+    onMenu(m) {
+      if (m.url) {
+        uni.navigateTo({ url: m.url })
+      } else {
+        uni.showToast({ title: '功能演示', icon: 'none' })
+      }
     }
   }
 }
@@ -172,7 +180,7 @@ export default {
 .others__icon {
   width: 84rpx;
   height: 84rpx;
-  background: #F5F7FB;
+  background: #EAF0FF;
   border-radius: 22rpx;
   display: flex;
   align-items: center;

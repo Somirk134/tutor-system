@@ -35,7 +35,7 @@
       <view class="t-title" style="padding:20rpx 0 8rpx;">我的练习</view>
       <view class="menu__row" v-for="(m, i) in mine" :key="i" @click="m.url && go(m.url)">
         <view class="flex">
-          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#3E6AE1" /></view>
+          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#2B4ACB" /></view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <text class="menu__arrow">›</text>
@@ -49,16 +49,16 @@ export default {
   data() {
     return {
       subjects: [
-        { icon: 'divide', color: '#3E6AE1', label: '数学', bg: '#EAF0FF' },
-        { icon: 'font', color: '#1DB380', label: '英语', bg: '#E6F7EF' },
-        { icon: 'atom', color: '#F2622B', label: '物理', bg: '#FFF1E8' },
-        { icon: 'flask', color: '#E5484D', label: '化学', bg: '#FDEBEC' },
-        { icon: 'dots', color: '#122A54', label: '更多', bg: '#E8ECF5' }
+        { icon: 'divide', color: '#2B4ACB', label: '数学', bg: '#EAF0FF' },
+        { icon: 'font', color: '#2B4ACB', label: '英语', bg: '#EAF0FF' },
+        { icon: 'atom', color: '#2B4ACB', label: '物理', bg: '#EAF0FF' },
+        { icon: 'flask', color: '#2B4ACB', label: '化学', bg: '#EAF0FF' },
+        { icon: 'dots', color: '#2B4ACB', label: '更多', bg: '#EAF0FF' }
       ],
       recommends: [
-        { icon: 'calendar', color: '#3E6AE1', name: '每日一练', desc: '数学 · 10题 · 约15分钟', bg: '#EAF0FF' },
-        { icon: 'flame', color: '#F2622B', name: '高频考点专练', desc: '函数与导数 · 20题', bg: '#FFF1E8' },
-        { icon: 'trophy', color: '#1DB380', name: '高考真题模拟', desc: '2023全国卷 · 限时120分钟', bg: '#E6F7EF' }
+        { icon: 'calendar', color: '#2B4ACB', name: '每日一练', desc: '数学 · 10题 · 约15分钟', bg: '#EAF0FF' },
+        { icon: 'flame', color: '#2B4ACB', name: '高频考点专练', desc: '函数与导数 · 20题', bg: '#EAF0FF' },
+        { icon: 'trophy', color: '#2B4ACB', name: '高考真题模拟', desc: '2023全国卷 · 限时120分钟', bg: '#EAF0FF' }
       ],
       mine: [
         { icon: 'list', label: '练习记录', url: '' },

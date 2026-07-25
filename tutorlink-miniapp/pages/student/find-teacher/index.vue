@@ -114,7 +114,7 @@ export default {
 }
 .t-card__rate2 {
   font-size: 22rpx;
-  color: #3E6AE1;
+  color: #2B4ACB;
   margin-top: 4rpx;
 }
 .t-card__line {

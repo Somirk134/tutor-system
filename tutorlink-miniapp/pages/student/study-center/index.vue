@@ -57,12 +57,12 @@ export default {
   data() {
     return {
       entries: [
-        { icon: 'book', color: '#3E6AE1', label: '我的课程', bg: '#EAF0FF', url: '/pages/student/courses/index' },
-        { icon: 'edit', color: '#1DB380', label: '题库练习', bg: '#E6F7EF', url: '/pages/student/practice/index' },
-        { icon: 'file-text', color: '#E5484D', label: '错题本', bg: '#FDEBEC', url: '/pages/student/mistakes/index' },
-        { icon: 'folder', color: '#F2622B', label: '学习资料', bg: '#FFF1E8', url: '' },
-        { icon: 'replay', color: '#122A54', label: '课程回放', bg: '#E8ECF5', url: '' },
-        { icon: 'calendar-check', color: '#3E6AE1', label: '学习计划', bg: '#EAF0FF', url: '' }
+        { icon: 'book', color: '#2B4ACB', label: '我的课程', bg: '#EAF0FF', url: '/pages/student/courses/index' },
+        { icon: 'edit', color: '#2B4ACB', label: '题库练习', bg: '#EAF0FF', url: '/pages/student/practice/index' },
+        { icon: 'file-text', color: '#2B4ACB', label: '错题本', bg: '#EAF0FF', url: '/pages/student/mistakes/index' },
+        { icon: 'folder', color: '#2B4ACB', label: '学习资料', bg: '#EAF0FF', url: '' },
+        { icon: 'replay', color: '#2B4ACB', label: '课程回放', bg: '#EAF0FF', url: '' },
+        { icon: 'calendar-check', color: '#2B4ACB', label: '学习计划', bg: '#EAF0FF', url: '' }
       ]
     }
   },

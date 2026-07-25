@@ -68,9 +68,9 @@ export default {
   data() {
     return {
       entries: [
-        { icon: 'trend', color: '#3E6AE1', label: '收入明细' },
-        { icon: 'card', color: '#F2622B', label: '提现记录' },
-        { icon: 'chart', color: '#1DB380', label: '收入统计' }
+        { icon: 'trend', color: '#2B4ACB', label: '收入明细' },
+        { icon: 'card', color: '#2B4ACB', label: '提现记录' },
+        { icon: 'chart', color: '#2B4ACB', label: '收入统计' }
       ],
       records: [
         { name: '高一数学一对一辅导', time: '05-24 20:30', amount: 150 },
@@ -123,7 +123,7 @@ export default {
       // 折线
       ctx.beginPath()
       pts.forEach((p, i) => (i === 0 ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1])))
-      ctx.setStrokeStyle('#3E6AE1')
+      ctx.setStrokeStyle('#2B4ACB')
       ctx.setLineWidth(2)
       ctx.stroke()
       // x轴标签

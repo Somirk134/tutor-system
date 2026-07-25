@@ -53,7 +53,7 @@ export default {
           time: '今天 14:00-15:00',
           place: '线上授课',
           status: '待上课',
-          statusColor: '#3E6AE1',
+          statusColor: '#2B4ACB',
           action: '进入教室'
         },
         {

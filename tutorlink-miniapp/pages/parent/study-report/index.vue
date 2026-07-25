@@ -142,7 +142,7 @@ export default {
         const y = cy + r * Math.sin(a)
         i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)
       }
-      ctx.setStrokeStyle('#3E6AE1')
+      ctx.setStrokeStyle('#2B4ACB')
       ctx.setLineWidth(2)
       ctx.stroke()
       // 标签

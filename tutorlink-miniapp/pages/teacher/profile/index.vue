@@ -1,6 +1,6 @@
 <template>
   <view class="page">
-    <tl-navbar title="" right-icon="⊕" />
+    <tl-navbar title="我的" :show-back="false" right-icon="gear" />
 
     <!-- 教师信息头部 -->
     <view class="head">
@@ -12,7 +12,10 @@
               <text class="head__name">李老师</text>
               <text class="head__cert">已认证</text>
             </view>
-            <text class="t-star" style="font-size:26rpx;">★ 4.9</text>
+            <view class="flex">
+              <tl-icon name="star-fill" :size="26" color="#F7A400" />
+              <text class="t-star" style="font-size:26rpx;margin-left:8rpx;">4.9</text>
+            </view>
           </view>
           <view class="head__line">高中数学 · 5年教龄</view>
         </view>
@@ -41,8 +44,8 @@
         <text class="t-sub">更多 ›</text>
       </view>
       <view class="grid">
-        <view class="grid__item" v-for="(s, i) in services" :key="i" @click="s.url && go(s.url)">
-          <view class="grid__icon"><tl-icon :name="s.icon" :size="40" :color="s.color" /></view>
+        <view class="grid__item" v-for="(s, i) in services" :key="i" @click="onMenu(s)">
+          <view class="grid__icon"><tl-icon :name="s.icon" :size="40" color="#2B4ACB" /></view>
           <text class="grid__label">{{ s.label }}</text>
         </view>
       </view>
@@ -55,8 +58,8 @@
         <text class="t-sub">更多 ›</text>
       </view>
       <view class="grid">
-        <view class="grid__item" v-for="(f, i) in features" :key="i" @click="f.url && go(f.url)">
-          <view class="grid__icon"><tl-icon :name="f.icon" :size="40" :color="f.color" /></view>
+        <view class="grid__item" v-for="(f, i) in features" :key="i" @click="onMenu(f)">
+          <view class="grid__icon"><tl-icon :name="f.icon" :size="40" color="#2B4ACB" /></view>
           <text class="grid__label">{{ f.label }}</text>
         </view>
       </view>
@@ -71,26 +74,33 @@ export default {
   data() {
     return {
       services: [
-        { icon: 'book', color: '#3E6AE1', label: '我的课程', url: '/pages/teacher/courses/index' },
-        { icon: 'list', color: '#F2622B', label: '我的订单', url: '/pages/teacher/orders/index' },
-        { icon: 'calendar', color: '#1DB380', label: '我的课表', url: '/pages/teacher/schedule/index' },
-        { icon: 'users', color: '#3E6AE1', label: '学生管理', url: '/pages/teacher/students/index' },
-        { icon: 'wallet', color: '#B8860B', label: '收入管理', url: '/pages/teacher/income/index' },
-        { icon: 'star', color: '#F7A400', label: '我的评价', url: '/pages/teacher/reviews/index' },
-        { icon: 'heart', color: '#E5484D', label: '收藏夹', url: '' },
-        { icon: 'chart', color: '#122A54', label: '流量互动', url: '/pages/teacher/course-data/index' }
+        { icon: 'book', label: '我的课程', url: '/pages/teacher/courses/index' },
+        { icon: 'list', label: '我的订单', url: '/pages/teacher/orders/index' },
+        { icon: 'calendar', label: '我的课表', url: '/pages/teacher/schedule/index' },
+        { icon: 'users', label: '学生管理', url: '/pages/teacher/students/index' },
+        { icon: 'wallet', label: '收入管理', url: '/pages/teacher/income/index' },
+        { icon: 'star', label: '我的评价', url: '/pages/teacher/reviews/index' },
+        { icon: 'chart', label: '流量互动', url: '/pages/teacher/course-data/index' },
+        { icon: 'swap', label: '切换身份', url: '/pages/common/role-switch/index' }
       ],
       features: [
-        { icon: 'users', color: '#3E6AE1', label: '邀请好友', url: '' },
-        { icon: 'check-circle', color: '#1DB380', label: '教师认证', url: '' },
-        { icon: 'headset', color: '#F2622B', label: '帮助中心', url: '' },
-        { icon: 'chat', color: '#122A54', label: '意见反馈', url: '/pages/teacher/settings/index' }
+        { icon: 'users', label: '邀请好友', url: '' },
+        { icon: 'check-circle', label: '教师认证', url: '' },
+        { icon: 'headset', label: '帮助中心', url: '' },
+        { icon: 'gear', label: '设置', url: '/pages/common/settings/index' }
       ]
     }
   },
   methods: {
     go(url) {
       uni.navigateTo({ url })
+    },
+    onMenu(m) {
+      if (m.url) {
+        uni.navigateTo({ url: m.url })
+      } else {
+        uni.showToast({ title: '功能演示', icon: 'none' })
+      }
     }
   }
 }
@@ -160,7 +170,7 @@ export default {
 .grid__icon {
   width: 80rpx;
   height: 80rpx;
-  background: #F5F7FB;
+  background: #EAF0FF;
   border-radius: 20rpx;
   display: flex;
   align-items: center;

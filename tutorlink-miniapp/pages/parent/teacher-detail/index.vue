@@ -89,7 +89,7 @@
       </view>
       <view class="course" @click="go('/pages/parent/course-detail/index')">
         <view class="course__icon">
-          <tl-icon name="book" :size="44" color="#3E6AE1" />
+          <tl-icon name="book" :size="44" color="#2B4ACB" />
         </view>
         <view class="flex-1" style="margin-left:20rpx;">
           <view class="t-title" style="font-size:28rpx;">初中数学一对一辅导</view>

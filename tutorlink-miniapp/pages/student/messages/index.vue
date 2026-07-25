@@ -40,17 +40,17 @@ export default {
   data() {
     return {
       cats: [
-        { icon: 'horn', color: '#3E6AE1', label: '系统消息', bg: '#EAF0FF', count: 2 },
-        { icon: 'book', color: '#1DB380', label: '课程消息', bg: '#E6F7EF', count: 3 },
-        { icon: 'chat', color: '#F2622B', label: '互动消息', bg: '#FFF1E8', count: 1 },
-        { icon: 'bell', color: '#122A54', label: '通知消息', bg: '#E8ECF5', count: 0 }
+        { icon: 'horn', color: '#2B4ACB', label: '系统消息', bg: '#EAF0FF', count: 2 },
+        { icon: 'book', color: '#2B4ACB', label: '课程消息', bg: '#EAF0FF', count: 3 },
+        { icon: 'chat', color: '#2B4ACB', label: '互动消息', bg: '#EAF0FF', count: 1 },
+        { icon: 'bell', color: '#2B4ACB', label: '通知消息', bg: '#EAF0FF', count: 0 }
       ],
       messages: [
-        { icon: 'book', color: '#1DB380', bg: '#E6F7EF', title: '课程提醒', desc: '您的数学课将于今天14:00开始', time: '13:30' },
-        { icon: 'edit', color: '#3E6AE1', bg: '#EAF0FF', title: '作业提醒', desc: '王老师布置了新的课后作业', time: '昨天' },
-        { icon: 'horn', color: '#122A54', bg: '#E8ECF5', title: '系统通知', desc: '您的课程预约已确认', time: '05-20' },
-        { icon: 'chat', color: '#F2622B', bg: '#FFF1E8', title: '互动消息', desc: '王老师回复了您的提问', time: '05-18' },
-        { icon: 'gift', color: '#E5484D', bg: '#FDEBEC', title: '优惠活动', desc: '暑期课程限时优惠开始啦', time: '05-16' }
+        { icon: 'book', color: '#2B4ACB', bg: '#EAF0FF', title: '课程提醒', desc: '您的数学课将于今天14:00开始', time: '13:30' },
+        { icon: 'edit', color: '#2B4ACB', bg: '#EAF0FF', title: '作业提醒', desc: '王老师布置了新的课后作业', time: '昨天' },
+        { icon: 'horn', color: '#2B4ACB', bg: '#EAF0FF', title: '系统通知', desc: '您的课程预约已确认', time: '05-20' },
+        { icon: 'chat', color: '#2B4ACB', bg: '#EAF0FF', title: '互动消息', desc: '王老师回复了您的提问', time: '05-18' },
+        { icon: 'gift', color: '#2B4ACB', bg: '#EAF0FF', title: '优惠活动', desc: '暑期课程限时优惠开始啦', time: '05-16' }
       ]
     }
   }
@@ -111,7 +111,7 @@ export default {
 .more {
   text-align: center;
   font-size: 26rpx;
-  color: #3E6AE1;
+  color: #2B4ACB;
   padding: 20rpx 0 40rpx;
 }
 </style>

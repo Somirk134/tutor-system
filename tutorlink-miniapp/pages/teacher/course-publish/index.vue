@@ -130,7 +130,7 @@ export default {}
 }
 .opts__item.active {
   background: #EAF0FF;
-  border-color: #3E6AE1;
+  border-color: #2B4ACB;
   color: #2B4ACB;
   font-weight: 600;
 }

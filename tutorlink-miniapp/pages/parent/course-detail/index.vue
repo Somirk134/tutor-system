@@ -20,7 +20,7 @@
     <view class="card">
       <view class="item-row">
         <view class="flex">
-          <tl-icon name="target" :size="32" color="#3E6AE1" class="item-row__icon" />
+          <tl-icon name="target" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">适合年级</text>
         </view>
         <text class="item-row__value">初一 - 初三 ›</text>
@@ -28,7 +28,7 @@
       <view class="divider"></view>
       <view class="item-row">
         <view class="flex">
-          <tl-icon name="monitor" :size="32" color="#3E6AE1" class="item-row__icon" />
+          <tl-icon name="monitor" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">授课方式</text>
         </view>
         <text class="item-row__value">线上 / 线下均可 ›</text>
@@ -36,7 +36,7 @@
       <view class="divider"></view>
       <view class="item-row" style="align-items:flex-start;">
         <view class="flex">
-          <tl-icon name="file-text" :size="32" color="#3E6AE1" class="item-row__icon" />
+          <tl-icon name="file-text" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">课程简介</text>
         </view>
       </view>
@@ -146,7 +146,7 @@ export default {
   width: 44rpx;
   height: 44rpx;
   background: #EAF0FF;
-  color: #3E6AE1;
+  color: #2B4ACB;
   border-radius: 12rpx;
   display: flex;
   align-items: center;
