@@ -15,32 +15,32 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '数据概览' }
       },
       // 用户管理
-      { path: 'user/student', name: 'Student', component: () => import('@/views/placeholder.vue'), meta: { title: '学生管理', parent: '用户管理' } },
-      { path: 'user/parent', name: 'Parent', component: () => import('@/views/placeholder.vue'), meta: { title: '家长管理', parent: '用户管理' } },
-      { path: 'user/teacher', name: 'Teacher', component: () => import('@/views/placeholder.vue'), meta: { title: '教师管理', parent: '用户管理' } },
+      { path: 'user/student', name: 'Student', component: () => import('@/views/user/student.vue'), meta: { title: '学生管理', parent: '用户管理' } },
+      { path: 'user/parent', name: 'Parent', component: () => import('@/views/user/parent.vue'), meta: { title: '家长管理', parent: '用户管理' } },
+      { path: 'user/teacher', name: 'Teacher', component: () => import('@/views/user/teacher.vue'), meta: { title: '教师管理', parent: '用户管理' } },
       // 课程管理
-      { path: 'course/list', name: 'CourseList', component: () => import('@/views/placeholder.vue'), meta: { title: '课程管理', parent: '课程管理' } },
-      { path: 'course/category', name: 'CourseCategory', component: () => import('@/views/placeholder.vue'), meta: { title: '课程分类', parent: '课程管理' } },
-      { path: 'course/audit', name: 'CourseAudit', component: () => import('@/views/placeholder.vue'), meta: { title: '课程审核', parent: '课程管理' } },
+      { path: 'course/list', name: 'CourseList', component: () => import('@/views/course/list.vue'), meta: { title: '课程管理', parent: '课程管理' } },
+      { path: 'course/category', name: 'CourseCategory', component: () => import('@/views/course/category.vue'), meta: { title: '课程分类', parent: '课程管理' } },
+      { path: 'course/audit', name: 'CourseAudit', component: () => import('@/views/course/audit.vue'), meta: { title: '课程审核', parent: '课程管理' } },
       // 订单管理
-      { path: 'order/list', name: 'OrderList', component: () => import('@/views/placeholder.vue'), meta: { title: '订单管理', parent: '订单管理' } },
-      { path: 'order/review', name: 'OrderReview', component: () => import('@/views/placeholder.vue'), meta: { title: '评价管理', parent: '订单管理' } },
-      { path: 'order/refund', name: 'OrderRefund', component: () => import('@/views/placeholder.vue'), meta: { title: '退款管理', parent: '订单管理' } },
+      { path: 'order/list', name: 'OrderList', component: () => import('@/views/order/list.vue'), meta: { title: '订单管理', parent: '订单管理' } },
+      { path: 'order/review', name: 'OrderReview', component: () => import('@/views/order/review.vue'), meta: { title: '评价管理', parent: '订单管理' } },
+      { path: 'order/refund', name: 'OrderRefund', component: () => import('@/views/order/refund.vue'), meta: { title: '退款管理', parent: '订单管理' } },
       // 教学管理
-      { path: 'teaching/lesson', name: 'Lesson', component: () => import('@/views/placeholder.vue'), meta: { title: '上课管理', parent: '教学管理' } },
-      { path: 'teaching/schedule', name: 'Schedule', component: () => import('@/views/placeholder.vue'), meta: { title: '课表管理', parent: '教学管理' } },
-      { path: 'teaching/report', name: 'Report', component: () => import('@/views/placeholder.vue'), meta: { title: '学习报告', parent: '教学管理' } },
+      { path: 'teaching/lesson', name: 'Lesson', component: () => import('@/views/teaching/lesson.vue'), meta: { title: '上课管理', parent: '教学管理' } },
+      { path: 'teaching/schedule', name: 'Schedule', component: () => import('@/views/teaching/schedule.vue'), meta: { title: '课表管理', parent: '教学管理' } },
+      { path: 'teaching/report', name: 'Report', component: () => import('@/views/teaching/report.vue'), meta: { title: '学习报告', parent: '教学管理' } },
       // 财务管理
-      { path: 'finance/income', name: 'Income', component: () => import('@/views/placeholder.vue'), meta: { title: '收入管理', parent: '财务管理' } },
-      { path: 'finance/withdraw', name: 'Withdraw', component: () => import('@/views/placeholder.vue'), meta: { title: '提现管理', parent: '财务管理' } },
-      { path: 'finance/bill', name: 'Bill', component: () => import('@/views/placeholder.vue'), meta: { title: '账单明细', parent: '财务管理' } },
+      { path: 'finance/income', name: 'Income', component: () => import('@/views/finance/income.vue'), meta: { title: '收入管理', parent: '财务管理' } },
+      { path: 'finance/withdraw', name: 'Withdraw', component: () => import('@/views/finance/withdraw.vue'), meta: { title: '提现管理', parent: '财务管理' } },
+      { path: 'finance/bill', name: 'Bill', component: () => import('@/views/finance/bill.vue'), meta: { title: '账单明细', parent: '财务管理' } },
       // 内容管理
-      { path: 'content/notice', name: 'Notice', component: () => import('@/views/placeholder.vue'), meta: { title: '公告管理', parent: '内容管理' } },
-      { path: 'content/banner', name: 'Banner', component: () => import('@/views/placeholder.vue'), meta: { title: '轮播图管理', parent: '内容管理' } },
-      { path: 'content/recommend', name: 'Recommend', component: () => import('@/views/placeholder.vue'), meta: { title: '推荐中心', parent: '内容管理' } },
+      { path: 'content/notice', name: 'Notice', component: () => import('@/views/content/notice.vue'), meta: { title: '公告管理', parent: '内容管理' } },
+      { path: 'content/banner', name: 'Banner', component: () => import('@/views/content/banner.vue'), meta: { title: '轮播图管理', parent: '内容管理' } },
+      { path: 'content/recommend', name: 'Recommend', component: () => import('@/views/content/recommend.vue'), meta: { title: '推荐中心', parent: '内容管理' } },
       // 系统
-      { path: 'system/role', name: 'Role', component: () => import('@/views/placeholder.vue'), meta: { title: '角色权限' } },
-      { path: 'system/setting', name: 'Setting', component: () => import('@/views/placeholder.vue'), meta: { title: '系统设置' } }
+      { path: 'system/role', name: 'Role', component: () => import('@/views/system/role.vue'), meta: { title: '角色权限' } },
+      { path: 'system/setting', name: 'Setting', component: () => import('@/views/system/setting.vue'), meta: { title: '系统设置' } }
     ]
   }
 ]

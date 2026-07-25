@@ -20,7 +20,6 @@
     <el-scrollbar class="sidebar-scroll">
       <el-menu
         :default-active="activeMenu"
-        :default-openeds="openeds"
         :collapse="collapsed"
         :collapse-transition="false"
         background-color="#141d38"
@@ -124,7 +123,6 @@ const menuGroups = [
   }
 ]
 
-const openeds = ['用户管理', '课程管理', '订单管理', '教学管理', '财务管理', '内容管理']
 </script>
 
 <style scoped>
