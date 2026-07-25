@@ -24,7 +24,7 @@
           <text class="t-title" style="font-size:30rpx;">{{ t.name }}</text>
           <view class="flex-col" style="align-items:flex-end;">
             <text class="t-star" style="font-size:24rpx;">★ {{ t.rate }}</text>
-            <text class="fav__rate2">🔵 {{ t.rate2 }}</text>
+            <text class="fav__rate2">{{ t.rate2 }}</text>
           </view>
         </view>
         <view class="t-sub" style="margin-top:8rpx;">{{ t.school }} · {{ t.subject }}</view>

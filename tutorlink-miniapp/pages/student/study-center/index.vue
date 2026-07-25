@@ -25,7 +25,9 @@
       <view class="t-title">学习工具</view>
       <view class="grid">
         <view class="grid__item" v-for="(g, i) in entries" :key="i" @click="g.url && go(g.url)">
-          <view class="grid__icon" :style="{ background: g.bg }">{{ g.icon }}</view>
+          <view class="grid__icon" :style="{ background: g.bg }">
+            <tl-icon :name="g.icon" :size="42" :color="g.color" />
+          </view>
           <text class="grid__label">{{ g.label }}</text>
         </view>
       </view>
@@ -55,12 +57,12 @@ export default {
   data() {
     return {
       entries: [
-        { icon: '📘', label: '我的课程', bg: '#EAF0FF', url: '/pages/student/courses/index' },
-        { icon: '📝', label: '题库练习', bg: '#E6F7EF', url: '/pages/student/practice/index' },
-        { icon: '📕', label: '错题本', bg: '#FDEBEC', url: '/pages/student/mistakes/index' },
-        { icon: '📂', label: '学习资料', bg: '#FFF1E8', url: '' },
-        { icon: '🎬', label: '课程回放', bg: '#E8ECF5', url: '' },
-        { icon: '🗓️', label: '学习计划', bg: '#EAF0FF', url: '' }
+        { icon: 'book', color: '#3E6AE1', label: '我的课程', bg: '#EAF0FF', url: '/pages/student/courses/index' },
+        { icon: 'edit', color: '#1DB380', label: '题库练习', bg: '#E6F7EF', url: '/pages/student/practice/index' },
+        { icon: 'file-text', color: '#E5484D', label: '错题本', bg: '#FDEBEC', url: '/pages/student/mistakes/index' },
+        { icon: 'folder', color: '#F2622B', label: '学习资料', bg: '#FFF1E8', url: '' },
+        { icon: 'replay', color: '#122A54', label: '课程回放', bg: '#E8ECF5', url: '' },
+        { icon: 'calendar-check', color: '#3E6AE1', label: '学习计划', bg: '#EAF0FF', url: '' }
       ]
     }
   },
@@ -131,7 +133,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 42rpx;
 }
 .grid__label {
   font-size: 24rpx;

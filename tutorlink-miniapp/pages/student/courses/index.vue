@@ -23,7 +23,10 @@
         <tl-avatar :name="c.teacher" :size="72" />
         <view class="flex-1" style="margin-left:18rpx;">
           <view class="course__teacher">{{ c.teacher }} · {{ c.subject }}</view>
-          <view class="t-sub" style="margin-top:6rpx;">🕐 {{ c.time }}</view>
+          <view class="t-sub flex" style="margin-top:6rpx;">
+            <tl-icon name="clock" :size="24" color="#8A94A6" style="margin-right:8rpx;" />
+            <text>{{ c.time }}</text>
+          </view>
         </view>
       </view>
       <view class="flex-between course__foot">

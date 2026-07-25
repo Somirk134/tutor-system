@@ -6,7 +6,7 @@
     <view class="card menu" style="margin-top:24rpx;">
       <view class="menu__row" v-for="(m, i) in menus" :key="i">
         <view class="flex">
-          <view class="menu__icon">{{ m.icon }}</view>
+          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#3E6AE1" /></view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <view class="flex">
@@ -28,14 +28,14 @@ export default {
   data() {
     return {
       menus: [
-        { icon: '🔐', label: '账号与安全', extra: '' },
-        { icon: '🔑', label: '修改密码', extra: '' },
-        { icon: '💳', label: '支付设置', extra: '' },
-        { icon: '📳', label: '活动设置', extra: '' },
-        { icon: '🔔', label: '通知设置', extra: '' },
-        { icon: '🖥️', label: '隐私设置', extra: '' },
-        { icon: '🧹', label: '清除缓存', extra: '' },
-        { icon: 'ℹ️', label: '关于我们', extra: '版本号 1.0.0' }
+        { icon: 'gear', label: '账号与安全', extra: '' },
+        { icon: 'edit', label: '修改密码', extra: '' },
+        { icon: 'card', label: '支付设置', extra: '' },
+        { icon: 'calendar-check', label: '活动设置', extra: '' },
+        { icon: 'bell', label: '通知设置', extra: '' },
+        { icon: 'monitor', label: '隐私设置', extra: '' },
+        { icon: 'close', label: '清除缓存', extra: '' },
+        { icon: 'info', label: '关于我们', extra: '版本号 1.0.0' }
       ]
     }
   },
@@ -69,7 +69,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
   margin-right: 20rpx;
 }
 .menu__label {

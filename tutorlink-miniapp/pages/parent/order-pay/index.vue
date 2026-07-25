@@ -4,7 +4,9 @@
 
     <!-- 下单成功 -->
     <view class="success">
-      <view class="success__circle">✓</view>
+      <view class="success__circle">
+        <tl-icon name="check" :size="52" color="#ffffff" />
+      </view>
       <view class="success__title">下单成功！</view>
       <view class="success__no">订单号：2024052300001</view>
       <view class="success__tip">请耐心等待老师确认上课安排</view>

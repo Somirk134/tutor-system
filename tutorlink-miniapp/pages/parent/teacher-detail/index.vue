@@ -88,7 +88,9 @@
         <text class="t-sub">更多课程 ›</text>
       </view>
       <view class="course" @click="go('/pages/parent/course-detail/index')">
-        <view class="course__icon">📘</view>
+        <view class="course__icon">
+          <tl-icon name="book" :size="44" color="#3E6AE1" />
+        </view>
         <view class="flex-1" style="margin-left:20rpx;">
           <view class="t-title" style="font-size:28rpx;">初中数学一对一辅导</view>
           <view class="t-sub" style="margin-top:8rpx;">共12课时 · 已售128课时</view>

@@ -7,7 +7,9 @@
       <view class="t-title">选择科目</view>
       <view class="subjects">
         <view class="subjects__item" v-for="(s, i) in subjects" :key="i">
-          <view class="subjects__icon" :style="{ background: s.bg }">{{ s.icon }}</view>
+          <view class="subjects__icon" :style="{ background: s.bg }">
+            <tl-icon :name="s.icon" :size="40" :color="s.color" />
+          </view>
           <text class="subjects__label">{{ s.label }}</text>
         </view>
       </view>
@@ -17,7 +19,9 @@
     <view class="card">
       <view class="t-title">推荐练习</view>
       <view class="rec" v-for="(r, i) in recommends" :key="i">
-        <view class="rec__icon" :style="{ background: r.bg }">{{ r.icon }}</view>
+        <view class="rec__icon" :style="{ background: r.bg }">
+          <tl-icon :name="r.icon" :size="38" :color="r.color" />
+        </view>
         <view class="flex-1" style="margin-left:20rpx;">
           <view class="rec__name">{{ r.name }}</view>
           <view class="t-sub" style="margin-top:6rpx;">{{ r.desc }}</view>
@@ -31,7 +35,7 @@
       <view class="t-title" style="padding:20rpx 0 8rpx;">我的练习</view>
       <view class="menu__row" v-for="(m, i) in mine" :key="i" @click="m.url && go(m.url)">
         <view class="flex">
-          <view class="menu__icon">{{ m.icon }}</view>
+          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#3E6AE1" /></view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <text class="menu__arrow">›</text>
@@ -45,22 +49,22 @@ export default {
   data() {
     return {
       subjects: [
-        { icon: '➗', label: '数学', bg: '#EAF0FF' },
-        { icon: '🔤', label: '英语', bg: '#E6F7EF' },
-        { icon: '⚛️', label: '物理', bg: '#FFF1E8' },
-        { icon: '🧪', label: '化学', bg: '#FDEBEC' },
-        { icon: '⋯', label: '更多', bg: '#E8ECF5' }
+        { icon: 'divide', color: '#3E6AE1', label: '数学', bg: '#EAF0FF' },
+        { icon: 'font', color: '#1DB380', label: '英语', bg: '#E6F7EF' },
+        { icon: 'atom', color: '#F2622B', label: '物理', bg: '#FFF1E8' },
+        { icon: 'flask', color: '#E5484D', label: '化学', bg: '#FDEBEC' },
+        { icon: 'dots', color: '#122A54', label: '更多', bg: '#E8ECF5' }
       ],
       recommends: [
-        { icon: '📅', name: '每日一练', desc: '数学 · 10题 · 约15分钟', bg: '#EAF0FF' },
-        { icon: '🔥', name: '高频考点专练', desc: '函数与导数 · 20题', bg: '#FFF1E8' },
-        { icon: '🏆', name: '高考真题模拟', desc: '2023全国卷 · 限时120分钟', bg: '#E6F7EF' }
+        { icon: 'calendar', color: '#3E6AE1', name: '每日一练', desc: '数学 · 10题 · 约15分钟', bg: '#EAF0FF' },
+        { icon: 'flame', color: '#F2622B', name: '高频考点专练', desc: '函数与导数 · 20题', bg: '#FFF1E8' },
+        { icon: 'trophy', color: '#1DB380', name: '高考真题模拟', desc: '2023全国卷 · 限时120分钟', bg: '#E6F7EF' }
       ],
       mine: [
-        { icon: '📋', label: '练习记录', url: '' },
-        { icon: '⭐', label: '收藏题目', url: '' },
-        { icon: '📕', label: '错题本', url: '/pages/student/mistakes/index' },
-        { icon: '📄', label: '我的试卷', url: '' }
+        { icon: 'list', label: '练习记录', url: '' },
+        { icon: 'star', label: '收藏题目', url: '' },
+        { icon: 'book', label: '错题本', url: '/pages/student/mistakes/index' },
+        { icon: 'file-text', label: '我的试卷', url: '' }
       ]
     }
   },
@@ -91,7 +95,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 40rpx;
 }
 .subjects__label {
   font-size: 24rpx;
@@ -111,7 +114,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 38rpx;
   flex-shrink: 0;
 }
 .rec__name {
@@ -149,7 +151,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
   margin-right: 20rpx;
 }
 .menu__label {

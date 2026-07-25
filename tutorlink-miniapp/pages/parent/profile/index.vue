@@ -21,7 +21,9 @@
       </view>
       <view class="order-entries">
         <view class="order-entries__item" v-for="(o, i) in orderEntries" :key="i" @click="go('/pages/parent/orders/index')">
-          <view class="order-entries__icon">{{ o.icon }}</view>
+          <view class="order-entries__icon">
+            <tl-icon :name="o.icon" :size="36" color="#122A54" />
+          </view>
           <text class="order-entries__label">{{ o.label }}</text>
         </view>
       </view>
@@ -31,7 +33,9 @@
     <view class="card menu">
       <view class="menu__row" v-for="(m, i) in menus" :key="i" @click="m.url && go(m.url)">
         <view class="flex">
-          <view class="menu__icon">{{ m.icon }}</view>
+          <view class="menu__icon">
+            <tl-icon :name="m.icon" :size="32" color="#3E6AE1" />
+          </view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <text class="menu__arrow">›</text>
@@ -47,19 +51,19 @@ export default {
   data() {
     return {
       orderEntries: [
-        { icon: '💳', label: '待支付' },
-        { icon: '📅', label: '待上课' },
-        { icon: '▶️', label: '进行中' },
-        { icon: '✅', label: '已完成' },
-        { icon: '🚫', label: '已取消' }
+        { icon: 'card', label: '待支付' },
+        { icon: 'calendar', label: '待上课' },
+        { icon: 'play', label: '进行中' },
+        { icon: 'check-circle', label: '已完成' },
+        { icon: 'ban', label: '已取消' }
       ],
       menus: [
-        { icon: '📘', label: '我的课程', url: '/pages/parent/course-learning/index' },
-        { icon: '📊', label: '学习报告', url: '/pages/parent/study-report/index' },
-        { icon: '⭐', label: '我的收藏', url: '/pages/parent/favorites/index' },
-        { icon: '🎟️', label: '优惠券', url: '' },
-        { icon: '⚙️', label: '设置', url: '' },
-        { icon: '🎧', label: '帮助与反馈', url: '' }
+        { icon: 'book', label: '我的课程', url: '/pages/parent/course-learning/index' },
+        { icon: 'chart', label: '学习报告', url: '/pages/parent/study-report/index' },
+        { icon: 'star', label: '我的收藏', url: '/pages/parent/favorites/index' },
+        { icon: 'ticket', label: '优惠券', url: '' },
+        { icon: 'gear', label: '设置', url: '' },
+        { icon: 'headset', label: '帮助与反馈', url: '' }
       ]
     }
   },

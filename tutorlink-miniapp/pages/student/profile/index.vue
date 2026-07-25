@@ -19,7 +19,10 @@
     <!-- VIP 会员横幅 -->
     <view class="vip" style="margin-top:-60rpx;">
       <view>
-        <view class="vip__title">👑 开通VIP会员</view>
+        <view class="vip__title flex">
+          <tl-icon name="crown" :size="30" color="#FFD782" style="margin-right:10rpx;" />
+          <text>开通VIP会员</text>
+        </view>
         <view class="vip__desc">享专属折扣、免费资料等特权</view>
       </view>
       <view class="vip__btn">立即开通</view>
@@ -29,7 +32,7 @@
     <view class="card menu">
       <view class="menu__row" v-for="(m, i) in menus" :key="i" @click="m.url && go(m.url)">
         <view class="flex">
-          <view class="menu__icon">{{ m.icon }}</view>
+          <view class="menu__icon"><tl-icon :name="m.icon" :size="32" color="#3E6AE1" /></view>
           <text class="menu__label">{{ m.label }}</text>
         </view>
         <text class="menu__arrow">›</text>
@@ -39,7 +42,7 @@
     <!-- 其他入口 -->
     <view class="card others">
       <view class="others__item" v-for="(o, i) in others" :key="i">
-        <view class="others__icon">{{ o.icon }}</view>
+        <view class="others__icon"><tl-icon :name="o.icon" :size="38" color="#4A5568" /></view>
         <text class="others__label">{{ o.label }}</text>
       </view>
     </view>
@@ -53,15 +56,15 @@ export default {
   data() {
     return {
       menus: [
-        { icon: '📋', label: '我的订单', url: '' },
-        { icon: '⭐', label: '我的收藏', url: '' },
-        { icon: '🎟️', label: '我的优惠券', url: '' },
-        { icon: '📄', label: '我的资料', url: '' }
+        { icon: 'list', label: '我的订单', url: '' },
+        { icon: 'star', label: '我的收藏', url: '' },
+        { icon: 'ticket', label: '我的优惠券', url: '' },
+        { icon: 'file-text', label: '我的资料', url: '' }
       ],
       others: [
-        { icon: '⚙️', label: '设置' },
-        { icon: '🎧', label: '帮助与反馈' },
-        { icon: 'ℹ️', label: '关于我们' }
+        { icon: 'gear', label: '设置' },
+        { icon: 'headset', label: '帮助与反馈' },
+        { icon: 'info', label: '关于我们' }
       ]
     }
   },
@@ -146,7 +149,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 30rpx;
   margin-right: 20rpx;
 }
 .menu__label {
@@ -175,7 +177,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 38rpx;
 }
 .others__label {
   font-size: 24rpx;

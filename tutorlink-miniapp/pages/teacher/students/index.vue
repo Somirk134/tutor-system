@@ -5,7 +5,7 @@
     <!-- 搜索 -->
     <view class="search-wrap">
       <view class="search">
-        <text style="font-size:28rpx;margin-right:12rpx;">🔍</text>
+        <tl-icon name="search" :size="30" color="#8A94A6" style="margin-right:12rpx;" />
         <text class="search__ph">搜索学生姓名</text>
       </view>
     </view>

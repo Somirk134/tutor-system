@@ -30,7 +30,9 @@
     <view class="card">
       <view class="tools">
         <view class="tools__item" v-for="(t, i) in tools" :key="i">
-          <view class="tools__icon">{{ t.icon }}</view>
+          <view class="tools__icon">
+            <tl-icon :name="t.icon" :size="40" color="#3E6AE1" />
+          </view>
           <text class="tools__label">{{ t.label }}</text>
         </view>
       </view>
@@ -65,10 +67,10 @@ export default {
   data() {
     return {
       tools: [
-        { icon: '📄', label: '课堂资料' },
-        { icon: '📝', label: '课堂笔记' },
-        { icon: '📋', label: '课后作业' },
-        { icon: '💬', label: '课程反馈' }
+        { icon: 'file-text', label: '课堂资料' },
+        { icon: 'edit', label: '课堂笔记' },
+        { icon: 'list', label: '课后作业' },
+        { icon: 'chat', label: '课程反馈' }
       ],
       outline: [
         { name: '一次函数与方程', status: '已完成', cls: 'tag-green' },

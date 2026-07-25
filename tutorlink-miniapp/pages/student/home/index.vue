@@ -1,71 +1,89 @@
 <template>
   <view class="page">
-    <!-- 顶部：城市 + 品牌 + 搜索 -->
-    <view class="top">
+    <!-- 顶部：藏蓝头部 + 搜索 -->
+    <view class="home-top">
       <view :style="{ height: statusBarHeight + 'px' }"></view>
-      <view class="top__bar">
-        <text class="top__loc">◎ 北京市</text>
-        <view class="top__brand">
-          <text style="font-size:32rpx;margin-right:8rpx;">📘</text>
-          <text class="top__name">TutorLink</text>
+      <view class="home-top__bar">
+        <view class="flex">
+          <tl-icon name="location" :size="28" color="#ffffff" />
+          <text class="home-top__loc">北京市</text>
         </view>
-        <text class="top__caps">···⊕</text>
+        <view class="home-top__brand">
+          <tl-icon name="book" :size="34" color="#ffffff" />
+          <text class="home-top__name">TutorLink</text>
+        </view>
+        <view class="home-top__caps">···</view>
       </view>
-      <view class="top__search">
-        <text style="font-size:28rpx;margin-right:12rpx;">🔍</text>
-        <text class="top__search-ph">搜索老师 / 课程 / 科目</text>
+      <view class="home-top__search">
+        <tl-icon name="search" :size="30" color="#8A94A6" />
+        <text class="home-top__search-ph">搜索老师 / 课程 / 科目</text>
       </view>
     </view>
 
     <!-- Banner -->
     <view class="banner">
-      <view>
-        <view class="banner__title">名师一对一辅导</view>
-        <view class="banner__sub">个性化教学 快速提分</view>
-        <view class="banner__btn">去预约</view>
+      <view class="banner__text">
+        <view class="banner__title">高效学习</view>
+        <view class="banner__title">只需在这里</view>
+        <view class="banner__btn">去看看</view>
       </view>
-      <view class="banner__figure">👨‍🎓</view>
+      <view class="banner__figure">
+        <tl-icon name="cap" :size="96" color="rgba(255,255,255,0.85)" />
+      </view>
     </view>
 
     <!-- 功能入口 -->
-    <view class="cats">
-      <view class="cats__item" v-for="(c, i) in cats" :key="i" @click="c.url && go(c.url)">
-        <view class="cats__icon" :style="{ background: c.bg }">{{ c.icon }}</view>
-        <text class="cats__label">{{ c.label }}</text>
+    <view class="card entries">
+      <view class="entries__item" v-for="(e, i) in entries" :key="i" @click="e.url && go(e.url)">
+        <view class="entries__icon">
+          <tl-icon :name="e.icon" :size="40" color="#2B4ACB" />
+        </view>
+        <text class="entries__label">{{ e.label }}</text>
       </view>
     </view>
 
-    <!-- 热门科目 -->
+    <!-- 进行中的课程 -->
     <view class="card">
-      <view class="flex-between">
-        <text class="t-title">热门科目</text>
-        <text class="t-sub">全部 ›</text>
-      </view>
-      <view class="subjects">
-        <view class="subjects__item" v-for="(s, i) in subjects" :key="i">{{ s }}</view>
-      </view>
-    </view>
-
-    <!-- 推荐老师 -->
-    <view class="card">
-      <view class="flex-between">
-        <text class="t-title">推荐老师</text>
-        <text class="t-sub" @click="go('/pages/student/find-teacher/index')">更多 ›</text>
-      </view>
-      <view class="teacher" @click="go('/pages/student/teacher-detail/index')">
-        <tl-avatar name="张老师" :size="110" />
-        <view class="flex-1 teacher__info">
-          <view class="flex-between">
-            <text class="teacher__name">张老师</text>
-            <text class="t-star" style="font-size:24rpx;">★ 4.9</text>
-          </view>
-          <view class="t-sub teacher__line">北京大学 · 数学</view>
-          <view class="t-sub teacher__line">5年教龄 | 学生 128</view>
-          <view class="flex-between teacher__bottom">
-            <text class="t-price">¥150<text class="teacher__unit">/小时</text></text>
-            <view class="teacher__btn">去预约</view>
+      <view class="t-title">进行中的课程</view>
+      <view class="ongoing">
+        <tl-avatar name="王老师" :size="88" />
+        <view class="flex-1" style="margin-left:20rpx;">
+          <view class="ongoing__name">高中数学一对一</view>
+          <view class="t-sub" style="margin-top:8rpx;">王老师 · 05-24 19:00</view>
+          <view class="ongoing__count">
+            <tl-icon name="clock" :size="24" color="#F2622B" />
+            <text class="ongoing__count-text">距开始 02:35:20</text>
           </view>
         </view>
+        <view class="ongoing__btn" @click="go('/pages/parent/course-learning/index')">进入教室</view>
+      </view>
+    </view>
+
+    <!-- 推荐课程 -->
+    <view class="card">
+      <view class="flex-between">
+        <text class="t-title">推荐课程</text>
+        <text class="t-sub" @click="go('/pages/student/courses/index')">更多 ›</text>
+      </view>
+      <view
+        class="course"
+        v-for="(c, i) in courses"
+        :key="i"
+        @click="go('/pages/student/course-detail/index')"
+      >
+        <view class="course__icon">
+          <tl-icon name="book-open" :size="40" color="#2B4ACB" />
+        </view>
+        <view class="flex-1" style="margin-left:20rpx;">
+          <view class="course__name">{{ c.name }}</view>
+          <view class="t-sub" style="margin-top:8rpx;">{{ c.desc }}</view>
+          <view class="flex" style="margin-top:10rpx;">
+            <tl-icon name="star-fill" :size="22" color="#F7A400" />
+            <text class="course__rate">{{ c.rate }}</text>
+            <text class="t-sub" style="margin-left:16rpx;">已售 {{ c.sold }} 课时</text>
+          </view>
+        </view>
+        <text class="t-price">¥{{ c.price }}</text>
       </view>
     </view>
 
@@ -78,14 +96,16 @@ export default {
   data() {
     return {
       statusBarHeight: 20,
-      cats: [
-        { icon: '👥', label: '找老师', bg: '#EAF0FF', url: '/pages/student/find-teacher/index' },
-        { icon: '📖', label: '选课程', bg: '#E8ECF5', url: '/pages/student/courses/index' },
-        { icon: '📅', label: '约上课', bg: '#FFF1E8', url: '/pages/student/booking/index' },
-        { icon: '📝', label: '错题库', bg: '#E6F7EF', url: '/pages/student/mistakes/index' },
-        { icon: '💡', label: '提问答疑', bg: '#FDEBEC', url: '/pages/student/practice/index' }
+      entries: [
+        { icon: 'book', label: '我的课程', url: '/pages/student/courses/index' },
+        { icon: 'edit', label: '题库练习', url: '/pages/student/practice/index' },
+        { icon: 'file-text', label: '错题本', url: '/pages/student/mistakes/index' },
+        { icon: 'calendar-check', label: '学习计划', url: '/pages/student/study-center/index' }
       ],
-      subjects: ['语文', '数学', '英语', '物理', '化学', '生物', '政治', '历史', '地理', '编程', '更多']
+      courses: [
+        { name: '初中英语拔高班', desc: '李老师 · 每周三 19:00', rate: '4.8', sold: 216, price: 120 },
+        { name: '高中数学冲刺班', desc: '王老师 · 每周六 10:00', rate: '4.9', sold: 298, price: 150 }
+      ]
     }
   },
   created() {
@@ -100,11 +120,11 @@ export default {
 </script>
 
 <style scoped>
-.top {
+.home-top {
   background: #122A54;
   padding-bottom: 32rpx;
 }
-.top__bar {
+.home-top__bar {
   height: 88rpx;
   display: flex;
   align-items: center;
@@ -112,27 +132,29 @@ export default {
   padding: 0 28rpx;
   position: relative;
 }
-.top__loc {
+.home-top__loc {
   color: #ffffff;
   font-size: 26rpx;
+  margin-left: 8rpx;
 }
-.top__brand {
+.home-top__brand {
   display: flex;
   align-items: center;
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
 }
-.top__name {
+.home-top__name {
   color: #ffffff;
   font-size: 32rpx;
   font-weight: 700;
+  margin-left: 8rpx;
 }
-.top__caps {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 26rpx;
+.home-top__caps {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 30rpx;
 }
-.top__search {
+.home-top__search {
   margin: 12rpx 28rpx 0;
   background: #ffffff;
   border-radius: 40rpx;
@@ -141,9 +163,10 @@ export default {
   align-items: center;
   padding: 0 28rpx;
 }
-.top__search-ph {
+.home-top__search-ph {
   color: #A8B2C4;
   font-size: 26rpx;
+  margin-left: 12rpx;
 }
 
 .banner {
@@ -154,105 +177,109 @@ export default {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  overflow: hidden;
 }
 .banner__title {
   color: #ffffff;
-  font-size: 40rpx;
+  font-size: 38rpx;
   font-weight: 700;
-}
-.banner__sub {
-  color: rgba(255, 255, 255, 0.8);
-  font-size: 26rpx;
-  margin-top: 12rpx;
+  line-height: 1.4;
 }
 .banner__btn {
   margin-top: 22rpx;
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: #F7A400;
   color: #122A54;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
-  border-radius: 26rpx;
-  padding: 8rpx 24rpx;
+  border-radius: 32rpx;
+  padding: 10rpx 28rpx;
   width: fit-content;
 }
 .banner__figure {
-  font-size: 120rpx;
+  line-height: 1;
 }
 
-.cats {
+.entries {
   display: flex;
-  justify-content: space-between;
-  padding: 8rpx 32rpx 28rpx;
+  padding: 28rpx 12rpx;
 }
-.cats__item {
+.entries__item {
+  width: 25%;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.cats__icon {
-  width: 92rpx;
-  height: 92rpx;
-  border-radius: 28rpx;
+.entries__icon {
+  width: 84rpx;
+  height: 84rpx;
+  background: #EAF0FF;
+  border-radius: 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 44rpx;
 }
-.cats__label {
+.entries__label {
   font-size: 22rpx;
   color: #4A5568;
   margin-top: 12rpx;
 }
 
-.subjects {
-  display: flex;
-  flex-wrap: wrap;
-  margin-top: 20rpx;
-}
-.subjects__item {
-  width: calc(20% - 16rpx);
-  margin: 12rpx 20rpx 12rpx 0;
-  height: 64rpx;
-  background: #F5F7FB;
-  border-radius: 14rpx;
+.ongoing {
   display: flex;
   align-items: center;
-  justify-content: center;
-  font-size: 24rpx;
-  color: #1F2A44;
-}
-.subjects__item:nth-child(5n) {
-  margin-right: 0;
-}
-
-.teacher {
-  display: flex;
   margin-top: 24rpx;
 }
-.teacher__info {
-  margin-left: 24rpx;
-}
-.teacher__name {
-  font-size: 32rpx;
+.ongoing__name {
+  font-size: 30rpx;
   font-weight: 600;
+  color: #1F2A44;
 }
-.teacher__line {
-  margin-top: 8rpx;
+.ongoing__count {
+  display: flex;
+  align-items: center;
+  margin-top: 10rpx;
 }
-.teacher__bottom {
-  margin-top: 12rpx;
+.ongoing__count-text {
+  color: #F2622B;
+  font-size: 24rpx;
+  font-weight: 600;
+  margin-left: 8rpx;
 }
-.teacher__unit {
-  font-size: 22rpx;
-  color: #8A94A6;
-  font-weight: 400;
-}
-.teacher__btn {
+.ongoing__btn {
   background: #2B4ACB;
   color: #ffffff;
   font-size: 24rpx;
   border-radius: 30rpx;
-  padding: 10rpx 28rpx;
+  padding: 12rpx 28rpx;
+  flex-shrink: 0;
+}
+
+.course {
+  display: flex;
+  align-items: center;
+  margin-top: 28rpx;
+}
+.course__icon {
+  width: 88rpx;
+  height: 88rpx;
+  background: #EAF0FF;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.course__name {
+  font-size: 29rpx;
+  font-weight: 600;
+  color: #1F2A44;
+}
+.course__rate {
+  color: #F7A400;
+  font-size: 24rpx;
+  margin-left: 8rpx;
 }
 </style>

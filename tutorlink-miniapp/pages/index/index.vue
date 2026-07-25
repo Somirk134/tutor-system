@@ -1,49 +1,24 @@
 <template>
-  <view class="entry">
-    <view class="entry__logo">
-      <view class="entry__logo-box">
-        <tl-icon name="book" :size="72" color="#ffffff" />
+  <view class="launch">
+    <view class="launch__body">
+      <view class="launch__logo">
+        <tl-icon name="book" :size="76" color="#ffffff" />
       </view>
-      <view class="entry__brand">TutorLink</view>
-      <view class="entry__slogan">家教平台 · 为孩子找好老师，安心更放心</view>
+      <view class="launch__brand">TutorLink</view>
+      <view class="launch__slogan">让每一次学习</view>
+      <view class="launch__slogan">都找到合适的老师</view>
     </view>
 
-    <view class="entry__title">选择身份进入</view>
-
-    <view class="entry__roles">
-      <view class="entry__role" @click="go('/pages/parent/home/index')">
-        <view class="entry__role-icon" style="background:#122A54;">
-          <tl-icon name="users" :size="52" color="#ffffff" />
-        </view>
-        <view class="flex-1">
-          <view class="entry__role-name">家长端</view>
-          <view class="entry__role-desc">为孩子找好老师 · 安心更放心</view>
-        </view>
-        <text class="entry__arrow">›</text>
+    <view class="launch__foot">
+      <view class="launch__wx-btn" @click="go('/pages/login/authorize/index')">
+        <tl-icon name="wechat" :size="36" color="#122A54" />
+        <text class="launch__wx-text">微信一键登录</text>
       </view>
-      <view class="entry__role" @click="go('/pages/teacher/home/index')">
-        <view class="entry__role-icon" style="background:#2B4ACB;">
-          <tl-icon name="blackboard" :size="52" color="#ffffff" />
-        </view>
-        <view class="flex-1">
-          <view class="entry__role-name">教师端</view>
-          <view class="entry__role-desc">自由授课 · 灵活接单 · 收入提升</view>
-        </view>
-        <text class="entry__arrow">›</text>
+      <view class="launch__agree">
+        <text>登录即代表已阅读并同意《用户协议》和《隐私政策》</text>
       </view>
-      <view class="entry__role" @click="go('/pages/student/home/index')">
-        <view class="entry__role-icon" style="background:#3E6AE1;">
-          <tl-icon name="cap" :size="52" color="#ffffff" />
-        </view>
-        <view class="flex-1">
-          <view class="entry__role-name">学生端</view>
-          <view class="entry__role-desc">学习提升 · 找好老师 · 快速提分</view>
-        </view>
-        <text class="entry__arrow">›</text>
-      </view>
+      <view class="launch__indicator"></view>
     </view>
-
-    <view class="entry__footer">专为中小学生量身打造的在线家教平台</view>
   </view>
 </template>
 
@@ -51,90 +26,81 @@
 export default {
   methods: {
     go(url) {
-      uni.redirectTo({ url })
+      uni.navigateTo({ url })
     }
   }
 }
 </script>
 
 <style scoped>
-.entry {
+.launch {
   min-height: 100vh;
-  background: linear-gradient(180deg, #0E1E3E 0%, #122A54 45%, #F5F7FB 45.1%);
-  padding: 0 40rpx;
+  background: linear-gradient(180deg, #0E1E3E 0%, #122A54 60%, #1B3868 100%);
+  display: flex;
+  flex-direction: column;
 }
-.entry__logo {
-  padding-top: 160rpx;
+.launch__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 120rpx;
+}
+.launch__logo {
+  width: 152rpx;
+  height: 152rpx;
+  background: rgba(255, 255, 255, 0.1);
+  border: 2rpx solid rgba(255, 255, 255, 0.25);
+  border-radius: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 16rpx 48rpx rgba(0, 0, 0, 0.25);
+}
+.launch__brand {
+  color: #ffffff;
+  font-size: 56rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  margin: 36rpx 0 28rpx;
+}
+.launch__slogan {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 34rpx;
+  line-height: 1.7;
+}
+.launch__foot {
+  padding: 0 56rpx 60rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-.entry__logo-box {
-  width: 140rpx;
-  height: 140rpx;
-  background: rgba(255, 255, 255, 0.12);
-  border: 2rpx solid rgba(255, 255, 255, 0.3);
-  border-radius: 36rpx;
+.launch__wx-btn {
+  width: 100%;
+  height: 92rpx;
+  background: #ffffff;
+  border-radius: 46rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 72rpx;
 }
-.entry__brand {
-  color: #ffffff;
-  font-size: 52rpx;
-  font-weight: 700;
-  margin-top: 28rpx;
-  letter-spacing: 2rpx;
-}
-.entry__slogan {
-  color: rgba(255, 255, 255, 0.7);
-  font-size: 26rpx;
-  margin-top: 12rpx;
-}
-.entry__title {
-  margin: 90rpx 0 28rpx;
+.launch__wx-text {
+  color: #122A54;
   font-size: 32rpx;
   font-weight: 600;
-  color: #1F2A44;
+  margin-left: 14rpx;
 }
-.entry__role {
-  background: #ffffff;
-  border-radius: 28rpx;
-  padding: 36rpx 32rpx;
-  display: flex;
-  align-items: center;
-  margin-bottom: 28rpx;
-  box-shadow: 0 8rpx 24rpx rgba(18, 42, 84, 0.08);
+.launch__agree {
+  margin-top: 28rpx;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 22rpx;
 }
-.entry__role-icon {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 24rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 48rpx;
-  margin-right: 28rpx;
-}
-.entry__role-name {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: #1F2A44;
-}
-.entry__role-desc {
-  font-size: 24rpx;
-  color: #8A94A6;
-  margin-top: 8rpx;
-}
-.entry__arrow {
-  font-size: 44rpx;
-  color: #C9D3E6;
-}
-.entry__footer {
-  text-align: center;
-  color: #A8B2C4;
-  font-size: 24rpx;
-  margin-top: 80rpx;
+.launch__indicator {
+  width: 120rpx;
+  height: 8rpx;
+  border-radius: 4rpx;
+  background: rgba(255, 255, 255, 0.3);
+  margin-top: 40rpx;
 }
 </style>

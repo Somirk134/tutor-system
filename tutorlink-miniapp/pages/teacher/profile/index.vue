@@ -42,7 +42,7 @@
       </view>
       <view class="grid">
         <view class="grid__item" v-for="(s, i) in services" :key="i" @click="s.url && go(s.url)">
-          <view class="grid__icon">{{ s.icon }}</view>
+          <view class="grid__icon"><tl-icon :name="s.icon" :size="40" :color="s.color" /></view>
           <text class="grid__label">{{ s.label }}</text>
         </view>
       </view>
@@ -56,7 +56,7 @@
       </view>
       <view class="grid">
         <view class="grid__item" v-for="(f, i) in features" :key="i" @click="f.url && go(f.url)">
-          <view class="grid__icon">{{ f.icon }}</view>
+          <view class="grid__icon"><tl-icon :name="f.icon" :size="40" :color="f.color" /></view>
           <text class="grid__label">{{ f.label }}</text>
         </view>
       </view>
@@ -71,20 +71,20 @@ export default {
   data() {
     return {
       services: [
-        { icon: '📘', label: '我的课程', url: '/pages/teacher/courses/index' },
-        { icon: '📋', label: '我的订单', url: '/pages/teacher/orders/index' },
-        { icon: '📅', label: '我的课表', url: '/pages/teacher/schedule/index' },
-        { icon: '👥', label: '学生管理', url: '/pages/teacher/students/index' },
-        { icon: '💰', label: '收入管理', url: '/pages/teacher/income/index' },
-        { icon: '⭐', label: '我的评价', url: '/pages/teacher/reviews/index' },
-        { icon: '🧡', label: '收藏夹', url: '' },
-        { icon: '📊', label: '流量互动', url: '/pages/teacher/course-data/index' }
+        { icon: 'book', color: '#3E6AE1', label: '我的课程', url: '/pages/teacher/courses/index' },
+        { icon: 'list', color: '#F2622B', label: '我的订单', url: '/pages/teacher/orders/index' },
+        { icon: 'calendar', color: '#1DB380', label: '我的课表', url: '/pages/teacher/schedule/index' },
+        { icon: 'users', color: '#3E6AE1', label: '学生管理', url: '/pages/teacher/students/index' },
+        { icon: 'wallet', color: '#B8860B', label: '收入管理', url: '/pages/teacher/income/index' },
+        { icon: 'star', color: '#F7A400', label: '我的评价', url: '/pages/teacher/reviews/index' },
+        { icon: 'heart', color: '#E5484D', label: '收藏夹', url: '' },
+        { icon: 'chart', color: '#122A54', label: '流量互动', url: '/pages/teacher/course-data/index' }
       ],
       features: [
-        { icon: '🤝', label: '邀请好友', url: '' },
-        { icon: '🛡️', label: '教师认证', url: '' },
-        { icon: '🎧', label: '帮助中心', url: '' },
-        { icon: '💬', label: '意见反馈', url: '/pages/teacher/settings/index' }
+        { icon: 'users', color: '#3E6AE1', label: '邀请好友', url: '' },
+        { icon: 'check-circle', color: '#1DB380', label: '教师认证', url: '' },
+        { icon: 'headset', color: '#F2622B', label: '帮助中心', url: '' },
+        { icon: 'chat', color: '#122A54', label: '意见反馈', url: '/pages/teacher/settings/index' }
       ]
     }
   },
@@ -165,7 +165,6 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 36rpx;
 }
 .grid__label {
   font-size: 22rpx;

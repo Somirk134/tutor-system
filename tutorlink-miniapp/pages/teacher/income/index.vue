@@ -32,7 +32,7 @@
       </view>
       <view class="entries">
         <view class="entries__item" v-for="(e, i) in entries" :key="i">
-          <view class="entries__icon">{{ e.icon }}</view>
+          <view class="entries__icon"><tl-icon :name="e.icon" :size="36" :color="e.color" /></view>
           <text class="entries__label">{{ e.label }}</text>
         </view>
       </view>
@@ -68,9 +68,9 @@ export default {
   data() {
     return {
       entries: [
-        { icon: '📈', label: '收入明细' },
-        { icon: '💳', label: '提现记录' },
-        { icon: '📊', label: '收入统计' }
+        { icon: 'trend', color: '#3E6AE1', label: '收入明细' },
+        { icon: 'card', color: '#F2622B', label: '提现记录' },
+        { icon: 'chart', color: '#1DB380', label: '收入统计' }
       ],
       records: [
         { name: '高一数学一对一辅导', time: '05-24 20:30', amount: 150 },

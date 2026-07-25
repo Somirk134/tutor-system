@@ -5,7 +5,7 @@
     <!-- 搜索 -->
     <view class="search-wrap">
       <view class="search">
-        <text style="font-size:28rpx;margin-right:12rpx;">🔍</text>
+        <tl-icon name="search" :size="30" color="#8A94A6" style="margin-right:12rpx;" />
         <text class="search__ph">搜索老师 / 课程 / 科目</text>
       </view>
     </view>
@@ -31,7 +31,7 @@
           <text class="t-card__name">{{ t.name }}</text>
           <view class="flex-col" style="align-items:flex-end;">
             <text class="t-star" style="font-size:24rpx;">★ {{ t.rate }}</text>
-            <text class="t-card__rate2">🔵 {{ t.rate2 }}</text>
+            <text class="t-card__rate2">{{ t.rate2 }}</text>
           </view>
         </view>
         <view class="t-sub t-card__line">{{ t.school }} · {{ t.subject }}</view>
