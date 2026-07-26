@@ -9,7 +9,7 @@
         v-for="(t, i) in tabs"
         :key="i"
         :class="{ active: current === i }"
-        @click="current = i"
+        @click="onTab(i)"
       >{{ t }}</view>
     </view>
 
@@ -27,7 +27,7 @@
         </view>
       </view>
       <view class="course__actions">
-        <view class="course__btn" v-for="(a, j) in c.actions" :key="j">{{ a }}</view>
+        <view class="course__btn" v-for="(a, j) in c.actions" :key="j" @click="onAction(c, a)">{{ a }}</view>
       </view>
     </view>
 
@@ -41,20 +41,49 @@
 </template>
 
 <script>
+import { fetchTeacherCourses, changeTeacherCourseStatus } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
       current: 0,
-      tabs: ['全部(5)', '上架中(4)', '已下架(1)', '审核中(0)'],
-      courses: [
-        { name: '高一数学一对一辅导', price: 150, views: 256, count: 32, status: '已上架', statusCls: 'tag-green', actions: ['编辑', '下架', '数据'] },
-        { name: '初中数学同步提高班', price: 120, views: 180, count: 21, status: '已上架', statusCls: 'tag-green', actions: ['编辑', '下架', '数据'] },
-        { name: '高考数学冲刺班', price: 200, views: 321, count: 45, status: '已上架', statusCls: 'tag-green', actions: ['编辑', '下架', '数据'] },
-        { name: '初中奥数培优', price: 160, views: 126, count: 12, status: '已下架', statusCls: 'tag-gray', actions: ['编辑', '上架', '删除'] }
-      ]
+      statusList: ['全部', '上架中', '已下架', '审核中'],
+      tabs: ['全部(0)', '上架中(0)', '已下架(0)', '审核中(0)'],
+      courses: []
     }
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherCourses(this.statusList[this.current])
+        this.tabs = data.tabs || this.tabs
+        this.courses = data.list || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
+    onTab(i) {
+      this.current = i
+      this.loadData()
+    },
+    async onAction(c, a) {
+      if (a === '上架' || a === '下架') {
+        try {
+          await changeTeacherCourseStatus(c.id, a)
+          uni.showToast({ title: '已' + a, icon: 'success' })
+          this.loadData()
+        } catch (e) {
+          // 请求层已统一提示
+        }
+      } else if (a === '数据') {
+        this.go('/pages/teacher/course-data/index')
+      } else {
+        uni.showToast({ title: '功能演示', icon: 'none' })
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

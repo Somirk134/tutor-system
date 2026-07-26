@@ -17,7 +17,7 @@
     </view>
 
     <!-- 收藏老师列表 -->
-    <view class="card fav" v-for="(t, i) in teachers" :key="i" @click="go('/pages/parent/teacher-detail/index')">
+    <view class="card fav" v-for="(t, i) in teachers" :key="i" @click="go('/pages/parent/teacher-detail/index?id=' + t.teacherId)">
       <tl-avatar :name="t.name" :size="104" />
       <view class="flex-1" style="margin-left:22rpx;">
         <view class="flex-between">
@@ -40,17 +40,20 @@
 </template>
 
 <script>
+import { fetchFavorites } from '@/api/parent.js'
+
 export default {
   data() {
     return {
       current: 0,
       tabs: ['老师', '课程', '资料'],
-      teachers: [
-        { name: '李老师', rate: 4.9, rate2: 4.9, school: '清华大学', subject: '数学', exp: 5, students: 156, price: 150 },
-        { name: '王老师', rate: 5.0, rate2: 4.0, school: '北京大学', subject: '物理', exp: 6, students: 208, price: 160 },
-        { name: '张老师', rate: 4.8, rate2: 4.9, school: '北京师范大学', subject: '英语', exp: 4, students: 122, price: 140 }
-      ]
+      teachers: []
     }
+  },
+  onShow() {
+    fetchFavorites().then(list => {
+      this.teachers = list
+    })
   },
   methods: {
     go(url) {

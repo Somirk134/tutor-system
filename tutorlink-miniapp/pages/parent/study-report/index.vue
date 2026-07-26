@@ -5,10 +5,10 @@
     <!-- 孩子信息 -->
     <view class="card" style="margin-top:24rpx;">
       <view class="flex">
-        <tl-avatar name="张同学" :size="96" />
+        <tl-avatar :name="kid.name" :size="96" />
         <view style="margin-left:20rpx;">
-          <view class="t-title">张同学</view>
-          <view class="t-sub" style="margin-top:6rpx;">初二 · 数学</view>
+          <view class="t-title">{{ kid.name }}</view>
+          <view class="t-sub" style="margin-top:6rpx;">{{ kid.desc }}</view>
         </view>
       </view>
     </view>
@@ -20,14 +20,14 @@
         <view class="stat__item">
           <text class="t-sub">本月学习</text>
           <view class="stat__num-row">
-            <text class="stat__num">8</text>
+            <text class="stat__num">{{ monthLessons }}</text>
             <text class="stat__unit">课时</text>
           </view>
         </view>
         <view class="stat__item">
           <text class="t-sub">累计学习</text>
           <view class="stat__num-row">
-            <text class="stat__num">24</text>
+            <text class="stat__num">{{ totalLessons }}</text>
             <text class="stat__unit">课时</text>
           </view>
         </view>
@@ -67,34 +67,42 @@
 </template>
 
 <script>
+import { fetchStudyReport } from '@/api/parent.js'
+
 export default {
   data() {
     return {
-      progress: [
-        { name: '数学', done: 6, total: 12 },
-        { name: '英语', done: 6, total: 12 },
-        { name: '物理', done: 4, total: 8 },
-        { name: '化学', done: 2, total: 6 }
-      ],
-      // 雷达图五维：计算能力 / 逻辑思维 / 应用理解 / 学习能力 / 学习专注
+      kid: { name: '', desc: '' },
+      monthLessons: 0,
+      totalLessons: 0,
+      progress: [],
+      // 雷达图维度取自学习报告的能力分析，值已归一化到 0-1
       radar: {
-        labels: ['计算能力', '逻辑思维', '应用理解', '学习能力', '学习专注'],
-        values: [0.85, 0.75, 0.7, 0.8, 0.65]
+        labels: [],
+        values: []
       }
     }
   },
-  onReady() {
-    this.drawRadar()
+  onLoad() {
+    fetchStudyReport().then(data => {
+      this.kid = data.kid
+      this.monthLessons = data.monthLessons
+      this.totalLessons = data.totalLessons
+      this.progress = data.progress
+      this.radar = data.radar
+      this.$nextTick(() => this.drawRadar())
+    })
   },
   methods: {
     drawRadar() {
+      const n = this.radar.labels.length
+      if (!n) return
       const ctx = uni.createCanvasContext('radar', this)
       const W = 300
       const H = 240
       const cx = W / 2
       const cy = H / 2 + 6
       const R = 82
-      const n = this.radar.labels.length
       const angle = (Math.PI * 2) / n
       const start = -Math.PI / 2
 

@@ -9,7 +9,7 @@
         v-for="(t, i) in tabs"
         :key="i"
         :class="{ active: current === i }"
-        @click="current = i"
+        @click="onTab(i)"
       >{{ t }}</view>
     </view>
 
@@ -35,42 +35,44 @@
       </view>
       <view class="flex-between mistake__foot">
         <text class="t-sub">{{ m.subject }} · {{ m.date }}</text>
-        <text class="mistake__analysis">查看解析 ›</text>
+        <text class="mistake__analysis" @click="showAnalysis(m)">查看解析 ›</text>
       </view>
     </view>
   </view>
 </template>
 
 <script>
+import { fetchMistakes } from '@/api/student.js'
+
 export default {
   data() {
     return {
       tabs: ['全部', '数学', '英语', '物理', '化学'],
       current: 0,
-      mistakes: [
-        {
-          subject: '数学',
-          date: '2024.05.20',
-          question: '已知函数 f(x) = x² - 2x + 3，则 f(x) 的最小值为（ ）',
-          options: [
-            { key: 'A', text: '1', wrong: true },
-            { key: 'B', text: '2', right: true },
-            { key: 'C', text: '3' },
-            { key: 'D', text: '4' }
-          ]
-        },
-        {
-          subject: '物理',
-          date: '2024.05.18',
-          question: '一物体做匀加速直线运动，初速度为 2m/s，加速度为 1m/s²，3s 末的速度为（ ）',
-          options: [
-            { key: 'A', text: '3m/s' },
-            { key: 'B', text: '4m/s', wrong: true },
-            { key: 'C', text: '5m/s', right: true },
-            { key: 'D', text: '6m/s' }
-          ]
-        }
-      ]
+      mistakes: []
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
+  methods: {
+    onTab(i) {
+      this.current = i
+      this.loadData()
+    },
+    async loadData() {
+      try {
+        this.mistakes = await fetchMistakes(this.tabs[this.current])
+      } catch (e) {
+        this.mistakes = []
+      }
+    },
+    showAnalysis(m) {
+      uni.showModal({
+        title: '解析',
+        content: m.analysis || '暂无解析',
+        showCancel: false
+      })
     }
   }
 }

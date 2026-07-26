@@ -34,6 +34,7 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchTeacherApplyProgress } from '@/api/common.js'
 
 export default {
   data() {
@@ -54,7 +55,19 @@ export default {
       uni.navigateBack()
     },
     apply() {
-      uni.navigateTo({ url: '/pages/common/teacher-apply/index' })
+      fetchTeacherApplyProgress()
+        .then((data) => {
+          if (data.status === '待审核') {
+            uni.showToast({ title: '申请审核中，请耐心等待', icon: 'none' })
+          } else if (data.status === '已通过') {
+            uni.showToast({ title: '您已通过教师认证', icon: 'none' })
+          } else {
+            uni.navigateTo({ url: '/pages/common/teacher-apply/index' })
+          }
+        })
+        .catch(() => {
+          uni.navigateTo({ url: '/pages/common/teacher-apply/index' })
+        })
     }
   }
 }

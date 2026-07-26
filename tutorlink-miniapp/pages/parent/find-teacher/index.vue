@@ -23,7 +23,7 @@
       class="card t-card"
       v-for="(t, i) in teachers"
       :key="i"
-      @click="go('/pages/parent/teacher-detail/index')"
+      @click="go('/pages/parent/teacher-detail/index?id=' + t.id)"
     >
       <tl-avatar :name="t.name" :size="110" />
       <view class="flex-1 t-card__info">
@@ -50,16 +50,18 @@
 </template>
 
 <script>
+import { fetchTeachers } from '@/api/parent.js'
+
 export default {
   data() {
     return {
-      teachers: [
-        { name: '李老师', rate: 4.9, rate2: 4.9, school: '清华大学', subject: '数学', exp: 5, students: 156, price: 150, tags: ['经验丰富', '耐心细致'] },
-        { name: '王老师', rate: 5.0, rate2: 4.0, school: '北京大学', subject: '物理', exp: 6, students: 208, price: 160, tags: ['名校毕业', '重点提升'] },
-        { name: '刘老师', rate: 4.9, rate2: 4.9, school: '北京师范大学', subject: '英语', exp: 4, students: 122, price: 140, tags: ['口语流利', '提分明显'] },
-        { name: '陈老师', rate: 4.9, rate2: 4.9, school: '复旦大学', subject: '化学', exp: 5, students: 96, price: 150, tags: ['思路清晰', '认真负责'] }
-      ]
+      teachers: []
     }
+  },
+  onLoad() {
+    fetchTeachers().then((list) => {
+      this.teachers = list || []
+    })
   },
   methods: {
     go(url) {

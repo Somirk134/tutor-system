@@ -1,17 +1,20 @@
 package com.tutorlink.entity;
 
 import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
+import com.baomidou.mybatisplus.extension.handlers.JacksonTypeHandler;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 课程
  */
 @Data
-@TableName("course")
+@TableName(value = "course", autoResultMap = true)
 public class Course {
 
     @TableId(type = IdType.AUTO)
@@ -31,6 +34,12 @@ public class Course {
     private String publishTime;
     private String intro;
     private Integer students;
+    /** 课程标签（小程序展示） */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<String> tags;
+    /** 课程大纲（小程序展示） */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<String> outline;
     /** 小程序预留 */
     private String cover;
 }

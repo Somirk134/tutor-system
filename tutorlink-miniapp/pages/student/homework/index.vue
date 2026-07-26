@@ -9,19 +9,19 @@
           <tl-icon name="edit" :size="40" color="#2B4ACB" />
         </view>
         <view class="flex-1" style="margin-left:22rpx;">
-          <view class="t-title" style="font-size:32rpx;">函数练习</view>
-          <view class="t-sub" style="margin-top:8rpx;">数学 · 李老师布置</view>
+          <view class="t-title" style="font-size:32rpx;">{{ hw.title }}</view>
+          <view class="t-sub" style="margin-top:8rpx;">{{ hw.desc }}</view>
         </view>
         <text class="tag" :class="submitted ? 'tag-green' : 'tag-orange'">{{ submitted ? '已提交' : '待提交' }}</text>
       </view>
       <view class="divider"></view>
       <view class="hw__req">
         <view class="t-sub">老师要求</view>
-        <view class="hw__req-text">完成 P23 第 1~10 题，书写工整并拍照上传，注意应用题的解题步骤。</view>
+        <view class="hw__req-text">{{ hw.requirement }}</view>
       </view>
       <view class="hw__deadline">
         <tl-icon name="clock" :size="26" color="#F2622B" />
-        <text class="hw__deadline-text">截止时间：明天 20:00</text>
+        <text class="hw__deadline-text">截止时间：{{ hw.deadline }}</text>
       </view>
     </view>
 
@@ -58,7 +58,7 @@
         </view>
         <view style="margin-left:22rpx;">
           <view class="hw__status-title">{{ submitted ? '已提交' : '尚未提交' }}</view>
-          <view class="t-sub" style="margin-top:6rpx;">{{ submitted ? '等待老师批改' : '请在截止时间前完成提交' }}</view>
+          <view class="t-sub" style="margin-top:6rpx;">{{ submitted ? (hw.remark ? '老师批语：' + hw.remark : '等待老师批改') : '请在截止时间前完成提交' }}</view>
         </view>
       </view>
     </view>
@@ -66,29 +66,52 @@
 </template>
 
 <script>
+import { fetchHomework, submitHomework } from '@/api/student.js'
+
 export default {
   data() {
     return {
       way: 0,
       submitted: false,
-      uploaded: []
+      uploaded: [],
+      hw: {}
     }
   },
+  onLoad(options) {
+    this.loadData(options && options.lessonNo)
+  },
   methods: {
+    async loadData(lessonNo) {
+      try {
+        const data = await fetchHomework(lessonNo)
+        this.hw = data
+        this.submitted = data.submitStatus === '已提交'
+        this.uploaded = data.attachments || []
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
+    async doSubmit(files) {
+      try {
+        await submitHomework(this.hw.id, files)
+        this.uploaded = files
+        this.submitted = true
+        uni.showToast({ title: '作业已提交', icon: 'success' })
+      } catch (e) {
+        // 异常由请求层统一提示
+      }
+    },
     upload() {
       if (this.way === 0) {
         uni.chooseImage({
           count: 3,
           success: (res) => {
-            this.uploaded = res.tempFilePaths.map((_, i) => '作业照片_' + (i + 1) + '.jpg')
-            this.submitted = true
-            uni.showToast({ title: '作业已提交', icon: 'success' })
+            const files = res.tempFilePaths.map((_, i) => '作业照片_' + (i + 1) + '.jpg')
+            this.doSubmit(files)
           }
         })
       } else {
-        this.uploaded = ['函数练习作业.pdf']
-        this.submitted = true
-        uni.showToast({ title: '作业已提交', icon: 'success' })
+        this.doSubmit(['函数练习作业.pdf'])
       }
     }
   }

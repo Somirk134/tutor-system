@@ -16,11 +16,11 @@
       <view class="rs__sec">当前身份</view>
       <view class="rs__item active">
         <view class="rs__icon active">
-          <tl-icon name="users" :size="44" color="#ffffff" />
+          <tl-icon :name="current.icon" :size="44" color="#ffffff" />
         </view>
         <view class="flex-1">
-          <view class="rs__name">家长身份</view>
-          <view class="rs__desc">默认使用 · 为孩子寻找合适的老师</view>
+          <view class="rs__name">{{ current.name }}</view>
+          <view class="rs__desc">默认使用 · {{ current.desc }}</view>
         </view>
         <view class="rs__check">
           <tl-icon name="check" :size="24" color="#ffffff" />
@@ -49,26 +49,51 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { chooseIdentity } from '@/api/auth.js'
+import { getUser, getIdentities, setUser, HOME_PAGES } from '@/utils/request.js'
+
+const ROLE_META = {
+  parent: { icon: 'users', name: '家长身份', desc: '为孩子寻找合适的老师' },
+  student: { icon: 'cap', name: '学生身份', desc: '提升学习成绩，高效学习' },
+  teacher: { icon: 'blackboard', name: '教师身份', desc: '自由授课，成就学生' }
+}
 
 export default {
   data() {
     return {
       statusBarHeight: 20,
-      roles: [
-        { icon: 'cap', name: '学生身份', desc: '提升学习成绩，高效学习', url: '/pages/student/home/index' },
-        { icon: 'blackboard', name: '教师身份', desc: '自由授课，成就学生', url: '/pages/teacher/home/index' }
-      ]
+      current: { icon: 'users', name: '家长身份', desc: '为孩子寻找合适的老师' },
+      roles: []
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
+    this.loadRoles()
   },
   methods: {
+    loadRoles() {
+      const user = getUser() || {}
+      const currentRole = user.role || 'parent'
+      if (ROLE_META[currentRole]) {
+        this.current = ROLE_META[currentRole]
+      }
+      const opened = getIdentities() || []
+      this.roles = opened
+        .filter((role) => role !== currentRole && ROLE_META[role])
+        .map((role) => ({ role, ...ROLE_META[role] }))
+    },
     back() {
       uni.navigateBack()
     },
     switchTo(r) {
-      uni.reLaunch({ url: r.url })
+      uni.showLoading({ title: '切换中', mask: true })
+      chooseIdentity([r.role], r.role)
+        .then((data) => {
+          uni.hideLoading()
+          setUser(data.user)
+          uni.reLaunch({ url: HOME_PAGES[r.role] })
+        })
+        .catch(() => uni.hideLoading())
     }
   }
 }

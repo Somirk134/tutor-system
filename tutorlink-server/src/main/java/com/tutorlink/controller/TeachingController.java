@@ -27,7 +27,7 @@ import java.util.Map;
  * 课堂管理：课堂记录 / 作业 / 课表排课 / 学习报告
  */
 @RestController
-@RequestMapping("/teaching")
+@RequestMapping("/admin/teaching")
 @SaCheckPermission("teaching")
 public class TeachingController {
 

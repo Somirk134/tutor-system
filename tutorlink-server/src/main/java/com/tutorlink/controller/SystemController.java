@@ -35,7 +35,7 @@ import java.util.stream.Collectors;
  * 系统管理：管理员 / 角色权限 / 菜单 / 操作日志 / 系统设置（仅超级管理员）
  */
 @RestController
-@RequestMapping("/system")
+@RequestMapping("/admin/system")
 @SaCheckPermission("system")
 public class SystemController {
 

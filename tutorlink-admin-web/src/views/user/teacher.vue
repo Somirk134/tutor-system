@@ -15,6 +15,7 @@
             </el-select>
             <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
             <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
+            <el-button type="primary" plain :icon="Plus" class="add-btn" @click="onCreate">新增教师</el-button>
           </div>
 
           <el-table v-loading="loading" :data="teacherList" style="width: 100%">
@@ -44,9 +45,11 @@
             </el-table-column>
             <el-table-column prop="orderCount" label="订单数量" width="90" align="center" />
             <el-table-column prop="income" label="收入" min-width="110" />
-            <el-table-column label="操作" width="90" align="center">
+            <el-table-column label="操作" width="160" align="center">
               <template #default="{ row }">
-                <el-link type="primary" :underline="false" @click="openDetail(row)">查看详情</el-link>
+                <el-link type="primary" :underline="false" @click="openDetail(row)">详情</el-link>
+                <el-link type="primary" :underline="false" class="op-link" @click="onEdit(row)">编辑</el-link>
+                <el-link type="danger" :underline="false" class="op-link" @click="onDelete(row)">删除</el-link>
               </template>
             </el-table-column>
           </el-table>
@@ -68,7 +71,15 @@
             认证审核
             <el-badge :value="pendingCount" :hidden="pendingCount === 0" class="tab-badge" />
           </template>
-          <el-table :data="audits" style="width: 100%">
+          <div class="filter-bar">
+            <el-select v-model="auditStatusFilter" placeholder="审核状态" clearable class="filter-select">
+              <el-option label="待审核" value="待审核" />
+              <el-option label="待补充" value="待补充" />
+              <el-option label="已通过" value="已通过" />
+              <el-option label="已拒绝" value="已拒绝" />
+            </el-select>
+          </div>
+          <el-table :data="filteredAudits" style="width: 100%">
             <el-table-column prop="name" label="姓名" min-width="90" />
             <el-table-column prop="phone" label="手机号" min-width="120" />
             <el-table-column prop="school" label="毕业院校" min-width="130" />
@@ -80,9 +91,17 @@
                 <el-tag :type="certTagType(row.status)" effect="light">{{ row.status }}</el-tag>
               </template>
             </el-table-column>
+            <el-table-column label="审核意见" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row.remark">{{ row.remark }}</span>
+                <span v-else class="rating-empty">—</span>
+              </template>
+            </el-table-column>
             <el-table-column label="操作" width="100" align="center">
               <template #default="{ row }">
-                <el-link type="primary" :underline="false" @click="openAudit(row)">审核资料</el-link>
+                <el-link type="primary" :underline="false" @click="openAudit(row)">
+                  {{ isPendingAudit(row.status) ? '审核资料' : '查看' }}
+                </el-link>
               </template>
             </el-table-column>
           </el-table>
@@ -184,11 +203,73 @@
             </el-descriptions-item>
           </el-descriptions>
         </div>
+        <div v-if="auditEditable" class="detail-section">
+          <div class="detail-title">审核意见</div>
+          <el-input
+            v-model="auditRemark"
+            type="textarea"
+            :rows="3"
+            maxlength="200"
+            show-word-limit
+            placeholder="通过时可不填；拒绝或要求补充资料时必须填写具体原因"
+          />
+        </div>
+        <div v-else class="detail-section">
+          <div class="detail-title">审核结果</div>
+          <el-descriptions :column="1" border size="small">
+            <el-descriptions-item label="状态">
+              <el-tag :type="certTagType(currentAudit.status)" size="small" effect="light">{{ currentAudit.status }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item label="审核意见">{{ currentAudit.remark || '无' }}</el-descriptions-item>
+          </el-descriptions>
+        </div>
       </template>
       <template #footer>
-        <el-button type="warning" plain @click="auditAction('要求补充资料')">要求补充资料</el-button>
-        <el-button type="danger" plain @click="auditAction('已拒绝')">拒绝</el-button>
-        <el-button type="primary" @click="auditAction('已通过')">通过</el-button>
+        <template v-if="auditEditable">
+          <el-button type="warning" plain @click="auditAction('待补充')">要求补充资料</el-button>
+          <el-button type="danger" plain @click="auditAction('已拒绝')">拒绝</el-button>
+          <el-button type="primary" @click="auditAction('已通过')">通过</el-button>
+        </template>
+        <el-button v-else @click="auditVisible = false">关闭</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新增/编辑教师弹窗 -->
+    <el-dialog v-model="editVisible" :title="editForm?.id ? '编辑教师' : '新增教师'" width="520px">
+      <el-form v-if="editForm" label-width="80px">
+        <el-form-item label="姓名" required><el-input v-model="editForm.name" maxlength="20" /></el-form-item>
+        <el-form-item label="手机号" required><el-input v-model="editForm.phone" maxlength="20" /></el-form-item>
+        <el-form-item label="学历">
+          <el-select v-model="editForm.education" style="width: 100%">
+            <el-option v-for="e in educationOptions" :key="e" :label="e" :value="e" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="学校"><el-input v-model="editForm.school" /></el-form-item>
+        <el-form-item label="专业"><el-input v-model="editForm.major" /></el-form-item>
+        <el-form-item label="教授科目">
+          <el-select
+            v-model="editForm.subjects"
+            multiple
+            filterable
+            allow-create
+            default-first-option
+            placeholder="输入后回车可新增科目"
+            style="width: 100%"
+          >
+            <el-option v-for="s in subjectOptions" :key="s" :label="s" :value="s" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="教龄">
+          <el-input-number v-model="editForm.teachYears" :min="0" :max="50" />
+        </el-form-item>
+        <el-form-item label="服务区域"><el-input v-model="editForm.serviceArea" /></el-form-item>
+        <el-form-item label="教学简介">
+          <el-input v-model="editForm.intro" type="textarea" :rows="3" maxlength="200" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="editVisible = false">取消</el-button>
+        <el-button type="primary" @click="saveEdit">保存</el-button>
       </template>
     </el-dialog>
   </div>
@@ -196,8 +277,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage } from 'element-plus'
-import { Search, Refresh } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search, Refresh, Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { userApi } from '@/api'
 
@@ -250,7 +331,14 @@ const onPageChange = (p: number) => {
   loadTeachers()
 }
 
-const pendingCount = computed(() => audits.value.filter((a) => a.status === '待审核').length)
+const pendingCount = computed(() => audits.value.filter((a) => isPendingAudit(a.status)).length)
+
+const auditStatusFilter = ref('')
+const filteredAudits = computed(() =>
+  auditStatusFilter.value ? audits.value.filter((a) => a.status === auditStatusFilter.value) : audits.value
+)
+
+const isPendingAudit = (status: string) => status === '待审核' || status === '待补充'
 
 const resetFilter = () => {
   keyword.value = ''
@@ -261,6 +349,7 @@ const resetFilter = () => {
 const certTagType = (status: string) => {
   if (status === '已认证' || status === '已通过') return 'success'
   if (status === '待审核') return 'warning'
+  if (status === '待补充') return 'info'
   return 'danger'
 }
 
@@ -272,30 +361,103 @@ const openDetail = (row: AnyRow) => {
   detailVisible.value = true
 }
 
+// 新增/编辑教师
+const educationOptions = ['本科', '硕士', '博士']
+const subjectOptions = [
+  '小学数学', '小学语文', '小学英语', '初中数学', '初中语文', '初中英语', '初中物理',
+  '高中数学', '高中语文', '高中英语', '高中物理', '高中化学', '少儿编程', '思维训练'
+]
+const editVisible = ref(false)
+const editForm = ref<AnyRow | null>(null)
+
+const onCreate = () => {
+  editForm.value = {
+    name: '',
+    phone: '',
+    education: '本科',
+    school: '',
+    major: '',
+    subjects: [],
+    teachYears: 0,
+    serviceArea: '',
+    intro: ''
+  }
+  editVisible.value = true
+}
+
+const onEdit = (row: AnyRow) => {
+  editForm.value = { ...row, subjects: [...(row.subjects || [])] }
+  editVisible.value = true
+}
+
+const saveEdit = async () => {
+  const form = editForm.value
+  if (!form) return
+  if (!form.name?.trim() || !form.phone?.trim()) {
+    ElMessage.warning('姓名和手机号不能为空')
+    return
+  }
+  if (form.id) {
+    await userApi.updateTeacher(form.id, form)
+    ElMessage.success('保存成功')
+  } else {
+    await userApi.createTeacher(form)
+    ElMessage.success('新增成功，教师默认为待审核状态')
+  }
+  editVisible.value = false
+  await loadTeachers()
+}
+
+// 删除教师
+const onDelete = (row: AnyRow) => {
+  ElMessageBox.confirm(`确定删除教师「${row.name}」吗？删除后不可恢复`, '删除确认', {
+    type: 'warning',
+    confirmButtonText: '删除',
+    cancelButtonText: '取消'
+  })
+    .then(async () => {
+      await userApi.deleteTeacher(row.id)
+      ElMessage.success('已删除')
+      if (teacherList.value.length === 1 && page.value > 1) {
+        page.value -= 1
+      }
+      await loadTeachers()
+    })
+    .catch(() => {})
+}
+
 // 认证审核
 const auditVisible = ref(false)
 const currentAudit = ref<AnyRow | null>(null)
+const auditRemark = ref('')
+const auditEditable = computed(() => !!currentAudit.value && isPendingAudit(currentAudit.value.status))
+
 const openAudit = (row: AnyRow) => {
   currentAudit.value = row
+  auditRemark.value = ''
   auditVisible.value = true
 }
+
 const auditAction = async (result: string) => {
-  if (currentAudit.value) {
-    const id = currentAudit.value.id
-    if (result === '要求补充资料') {
-      await userApi.supplementTeacherAudit(id)
-      ElMessage.warning(`已通知 ${currentAudit.value.name} 补充认证资料`)
-    } else {
-      if (result === '已通过') {
-        await userApi.approveTeacherAudit(id)
-      } else {
-        await userApi.rejectTeacherAudit(id)
-      }
-      ElMessage.success(`审核完成：${result}`)
-    }
-    await Promise.all([loadAudits(), loadTeachers()])
+  const audit = currentAudit.value
+  if (!audit) return
+  const remark = auditRemark.value.trim()
+  if ((result === '已拒绝' || result === '待补充') && !remark) {
+    ElMessage.warning(result === '已拒绝' ? '请填写拒绝原因' : '请填写需补充的资料说明')
+    return
+  }
+  if (result === '已通过') {
+    await userApi.approveTeacherAudit(audit.id, remark)
+    ElMessage.success('审核完成：已通过')
+  } else if (result === '已拒绝') {
+    await userApi.rejectTeacherAudit(audit.id, remark)
+    ElMessage.success('审核完成：已拒绝')
+  } else {
+    await userApi.supplementTeacherAudit(audit.id, remark)
+    ElMessage.warning(`已通知 ${audit.name} 补充认证资料`)
   }
   auditVisible.value = false
+  await Promise.all([loadAudits(), loadTeachers()])
 }
 </script>
 
@@ -317,6 +479,14 @@ const auditAction = async (result: string) => {
 
 .subject-tag {
   margin-right: 6px;
+}
+
+.add-btn {
+  margin-left: auto;
+}
+
+.op-link {
+  margin-left: 12px;
 }
 
 .rating-text {

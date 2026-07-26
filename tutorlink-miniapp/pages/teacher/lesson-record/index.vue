@@ -9,7 +9,7 @@
       </view>
       <view class="flex-1" style="margin-left:22rpx;">
         <view class="lr__done-title">课程已完成</view>
-        <view class="t-sub" style="margin-top:6rpx;">初中数学一对一 · 张三 · 90分钟</view>
+        <view class="t-sub" style="margin-top:6rpx;">{{ info.course }} · {{ info.student }} · {{ info.duration }}</view>
       </view>
     </view>
 
@@ -64,16 +64,22 @@
 </template>
 
 <script>
+import { fetchLessonRecordInfo, submitLessonRecord } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
-      content: '一次函数',
+      info: { lessonNo: '', course: '', student: '', duration: '' },
+      content: '',
       rating: 5,
       comment: '',
-      homework: '完成P23 第1~10题',
-      courses: ['初中数学专项突破', '中考数学冲刺班', '数学思维训练营'],
+      homework: '',
+      courses: [],
       picked: ''
     }
+  },
+  onLoad(options) {
+    this.loadData(options.lessonNo)
   },
   computed: {
     ratingText() {
@@ -81,18 +87,46 @@ export default {
     }
   },
   methods: {
+    async loadData(lessonNo) {
+      try {
+        const data = await fetchLessonRecordInfo(lessonNo)
+        this.info = data
+        this.courses = data.recommends || []
+        const record = data.record || {}
+        if (record.content) {
+          this.content = record.content
+          this.rating = record.rating || 5
+          this.comment = record.comment || ''
+          this.homework = record.homework || ''
+        }
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
     onPick(e) {
       this.picked = this.courses[e.detail.value]
     },
-    submit() {
+    async submit() {
       if (!this.content) {
         uni.showToast({ title: '请填写本节内容', icon: 'none' })
         return
       }
-      uni.showToast({ title: '已提交，学生将立即收到', icon: 'success' })
-      setTimeout(() => {
-        uni.navigateBack()
-      }, 1200)
+      try {
+        await submitLessonRecord({
+          lessonNo: this.info.lessonNo,
+          content: this.content,
+          rating: this.rating,
+          comment: this.comment,
+          homework: this.homework,
+          recommend: this.picked
+        })
+        uni.showToast({ title: '已提交，学生将立即收到', icon: 'success' })
+        setTimeout(() => {
+          uni.navigateBack()
+        }, 1200)
+      } catch (e) {
+        // 请求层已统一提示
+      }
     }
   }
 }

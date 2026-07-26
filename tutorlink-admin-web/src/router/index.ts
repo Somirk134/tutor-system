@@ -48,7 +48,9 @@ const routes: RouteRecordRaw[] = [
       { path: 'content/recommend', name: 'Recommend', component: () => import('@/views/content/recommend.vue'), meta: { title: '推荐中心', parent: '内容管理' } },
       // 系统
       { path: 'system/role', name: 'Role', component: () => import('@/views/system/role.vue'), meta: { title: '角色权限' } },
-      { path: 'system/setting', name: 'Setting', component: () => import('@/views/system/setting.vue'), meta: { title: '系统设置' } }
+      { path: 'system/setting', name: 'Setting', component: () => import('@/views/system/setting.vue'), meta: { title: '系统设置' } },
+      // 账号
+      { path: 'profile', name: 'Profile', component: () => import('@/views/profile/index.vue'), meta: { title: '个人中心' } }
     ]
   }
 ]

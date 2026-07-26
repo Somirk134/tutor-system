@@ -4,15 +4,17 @@
 
     <!-- 课程信息 -->
     <view class="card" style="margin-top:24rpx;">
-      <view class="t-title" style="font-size:36rpx;">初中数学一对一辅导</view>
+      <view class="t-title" style="font-size:36rpx;">{{ course.name }}</view>
       <view class="flex" style="margin-top:20rpx;">
-        <text class="tag tag-navy">初一</text>
-        <text class="tag tag-blue">定制教学</text>
-        <text class="tag tag-orange">随时约方</text>
+        <text
+          :class="['tag', i === 0 ? 'tag-navy' : i === 1 ? 'tag-blue' : 'tag-orange']"
+          v-for="(tag, i) in course.tags"
+          :key="i"
+        >{{ tag }}</text>
       </view>
       <view class="flex-between" style="margin-top:24rpx;">
-        <text class="t-price" style="font-size:44rpx;">¥150<text class="price-unit">/小时</text></text>
-        <text class="t-sub">已售 128 课时</text>
+        <text class="t-price" style="font-size:44rpx;">¥{{ course.price }}<text class="price-unit">/小时</text></text>
+        <text class="t-sub">已售 {{ course.students }} 课时</text>
       </view>
     </view>
 
@@ -23,7 +25,7 @@
           <tl-icon name="target" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">适合年级</text>
         </view>
-        <text class="item-row__value">初一 - 初三 ›</text>
+        <text class="item-row__value">{{ course.grade }} ›</text>
       </view>
       <view class="divider"></view>
       <view class="item-row">
@@ -31,7 +33,7 @@
           <tl-icon name="monitor" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">授课方式</text>
         </view>
-        <text class="item-row__value">线上 / 线下均可 ›</text>
+        <text class="item-row__value">{{ course.mode }} ›</text>
       </view>
       <view class="divider"></view>
       <view class="item-row" style="align-items:flex-start;">
@@ -41,7 +43,7 @@
         </view>
       </view>
       <view class="intro">
-        针对初中数学重点难点，个性化定制辅导方案，帮助孩子夯实基础、快速提分。
+        {{ course.intro }}
       </view>
     </view>
 
@@ -49,7 +51,7 @@
     <view class="card">
       <view class="flex-between">
         <text class="t-title">课程大纲</text>
-        <text class="t-sub">共12课时</text>
+        <text class="t-sub">共{{ course.hours }}课时</text>
       </view>
       <view class="outline">
         <view class="outline__row" v-for="(o, i) in outline" :key="i">
@@ -62,22 +64,22 @@
     <!-- 老师 -->
     <view class="card">
       <view class="t-title">老师</view>
-      <view class="flex-between" style="margin-top:20rpx;">
+      <view class="flex-between" style="margin-top:20rpx;" @click="teacher.id && go('/pages/parent/teacher-detail/index?id=' + teacher.id)">
         <view class="flex">
-          <tl-avatar name="李老师" :size="88" />
+          <tl-avatar :name="teacher.name" :size="88" />
           <view style="margin-left:20rpx;">
-            <view class="t-title" style="font-size:28rpx;">李老师</view>
-            <view class="t-sub" style="margin-top:6rpx;">5年教龄 · 清华大学</view>
+            <view class="t-title" style="font-size:28rpx;">{{ teacher.name }}</view>
+            <view class="t-sub" style="margin-top:6rpx;">{{ teacher.desc }}</view>
           </view>
         </view>
-        <text class="t-star" style="font-size:24rpx;">★ 4.9</text>
+        <text class="t-star" style="font-size:24rpx;">★ {{ teacher.rate }}</text>
       </view>
     </view>
 
     <!-- 底部操作 -->
     <view class="footer">
       <view class="footer__consult">咨询老师</view>
-      <view class="footer__book" @click="go('/pages/parent/order-pay/index')">立即预约</view>
+      <view class="footer__book" @click="book">立即预约</view>
       <view class="safe-bottom"></view>
     </view>
     <view style="height:140rpx;"></view>
@@ -85,13 +87,29 @@
 </template>
 
 <script>
+import { fetchCourseDetail } from '@/api/parent.js'
+
 export default {
   data() {
     return {
-      outline: ['一次函数与方程', '三角形的性质', '二次函数', '统计与概率']
+      courseId: null,
+      course: {},
+      teacher: {},
+      outline: []
     }
   },
+  onLoad(options) {
+    this.courseId = options && options.id ? options.id : 1
+    fetchCourseDetail(this.courseId).then((data) => {
+      this.course = data || {}
+      this.teacher = data.teacher || {}
+      this.outline = data.outline || []
+    })
+  },
   methods: {
+    book() {
+      this.go('/pages/parent/order-pay/index?courseId=' + this.courseId)
+    },
     go(url) {
       uni.navigateTo({ url })
     }

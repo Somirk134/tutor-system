@@ -29,21 +29,21 @@
           <text class="income__more">收入明细 ›</text>
         </view>
       </view>
-      <view class="income__num">680.00</view>
-      <view class="income__sub">本月预估 12,680.00 · 较上月 +8.6%</view>
+      <view class="income__num">{{ income.today }}</view>
+      <view class="income__sub">{{ income.sub }}</view>
       <view class="income__stats">
         <view class="income__stat">
-          <text class="income__stat-num">3</text>
+          <text class="income__stat-num">{{ income.todayLessons }}</text>
           <text class="income__stat-label">今日课时</text>
         </view>
         <view class="income__line"></view>
         <view class="income__stat">
-          <text class="income__stat-num">2</text>
+          <text class="income__stat-num">{{ income.pendingOrders }}</text>
           <text class="income__stat-label">待确认订单</text>
         </view>
         <view class="income__line"></view>
         <view class="income__stat">
-          <text class="income__stat-num">128</text>
+          <text class="income__stat-num">{{ income.students }}</text>
           <text class="income__stat-label">学生总数</text>
         </view>
       </view>
@@ -78,7 +78,7 @@
         <view
           class="lesson__action"
           :class="{ done: l.done }"
-          @click="go(l.done ? '/pages/teacher/lesson-record/index' : '/pages/teacher/lesson-prepare/index')"
+          @click="go((l.done ? '/pages/teacher/lesson-record/index' : '/pages/teacher/lesson-prepare/index') + '?lessonNo=' + l.lessonNo)"
         >{{ l.done ? '课堂记录' : '开始授课' }}</view>
       </view>
     </view>
@@ -95,6 +95,7 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchTeacherHome } from '@/api/teacher.js'
 
 export default {
   data() {
@@ -106,17 +107,26 @@ export default {
         { icon: 'calendar', label: '排课管理', url: '/pages/teacher/schedule/index' },
         { icon: 'wallet', label: '收入管理', url: '/pages/teacher/income/index' }
       ],
-      lessons: [
-        { start: '17:00', end: '18:30', student: '王小虎', course: '高中英语 · 1对1', done: true },
-        { start: '19:00', end: '20:30', student: '张小明', course: '高二数学 · 1对1', done: false },
-        { start: '20:30', end: '21:30', student: '李小美', course: '初一英语 · 1对1', done: false }
-      ]
+      income: { today: '0.00', sub: '', todayLessons: 0, pendingOrders: 0, students: 0 },
+      lessons: []
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherHome()
+        this.income = data.income || this.income
+        this.lessons = data.lessons || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

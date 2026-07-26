@@ -10,16 +10,16 @@
         </view>
       </view>
       <view class="flex prof-head__user">
-        <tl-avatar name="张先生" :size="120" />
+        <tl-avatar :name="user.name" :size="120" />
         <view style="margin-left:24rpx;" class="flex-1">
           <view class="flex">
-            <text class="prof-head__name">张先生</text>
+            <text class="prof-head__name">{{ user.name }}</text>
             <view class="prof-head__role" @click="go('/pages/common/role-switch/index')">
               <tl-icon name="swap" :size="22" color="#ffffff" />
               <text class="prof-head__role-text">家长身份</text>
             </view>
           </view>
-          <view class="prof-head__phone">138****5678</view>
+          <view class="prof-head__phone">{{ user.phone }}</view>
         </view>
       </view>
 
@@ -84,11 +84,13 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchParentProfile } from '@/api/parent.js'
 
 export default {
   data() {
     return {
       statusBarHeight: 20,
+      user: { name: '', phone: '' },
       orderEntries: [
         { icon: 'card', label: '待支付' },
         { icon: 'calendar', label: '待上课' },
@@ -112,6 +114,11 @@ export default {
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
+  },
+  onShow() {
+    fetchParentProfile().then(data => {
+      this.user = data
+    })
   },
   methods: {
     go(url) {

@@ -23,7 +23,7 @@ import java.util.Map;
  * 订单管理：订单 / 评价 / 退款
  */
 @RestController
-@RequestMapping("/orders")
+@RequestMapping("/admin/orders")
 @SaCheckPermission("order")
 public class OrderController {
 

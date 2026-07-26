@@ -30,7 +30,7 @@ import java.util.Map;
  * 内容管理：公告 / 轮播图 / 推荐中心
  */
 @RestController
-@RequestMapping("/content")
+@RequestMapping("/admin/content")
 @SaCheckPermission("content")
 public class ContentController {
 

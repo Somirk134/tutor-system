@@ -5,33 +5,33 @@
     <!-- 教师信息头部 -->
     <view class="head">
       <view class="flex">
-        <tl-avatar name="李老师" :size="120" />
+        <tl-avatar :name="user.name" :size="120" />
         <view class="flex-1" style="margin-left:24rpx;">
           <view class="flex-between">
             <view class="flex">
-              <text class="head__name">李老师</text>
-              <text class="head__cert">已认证</text>
+              <text class="head__name">{{ user.name }}</text>
+              <text class="head__cert">{{ user.cert }}</text>
             </view>
             <view class="flex">
               <tl-icon name="star-fill" :size="26" color="#F7A400" />
-              <text class="t-star" style="font-size:26rpx;margin-left:8rpx;">4.9</text>
+              <text class="t-star" style="font-size:26rpx;margin-left:8rpx;">{{ user.rating }}</text>
             </view>
           </view>
-          <view class="head__line">高中数学 · 5年教龄</view>
+          <view class="head__line">{{ user.line }}</view>
         </view>
       </view>
       <!-- 数据统计 -->
       <view class="head__stats">
         <view class="head__stat">
-          <text class="head__stat-num">128</text>
+          <text class="head__stat-num">{{ user.students }}</text>
           <text class="head__stat-label">学生</text>
         </view>
         <view class="head__stat">
-          <text class="head__stat-num">156</text>
+          <text class="head__stat-num">{{ user.orders }}</text>
           <text class="head__stat-label">订单</text>
         </view>
         <view class="head__stat">
-          <text class="head__stat-num">4.9</text>
+          <text class="head__stat-num">{{ user.score }}</text>
           <text class="head__stat-label">评分</text>
         </view>
       </view>
@@ -70,9 +70,12 @@
 </template>
 
 <script>
+import { fetchTeacherProfile } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
+      user: { name: '', cert: '', rating: '', line: '', students: 0, orders: 0, score: '' },
       services: [
         { icon: 'book', label: '我的课程', url: '/pages/teacher/courses/index' },
         { icon: 'list', label: '我的订单', url: '/pages/teacher/orders/index' },
@@ -91,7 +94,17 @@ export default {
       ]
     }
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        this.user = await fetchTeacherProfile()
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     },

@@ -9,7 +9,7 @@
         v-for="(t, i) in tabs"
         :key="i"
         :class="{ active: current === i }"
-        @click="current = i"
+        @click="onTab(i)"
       >{{ t }}</view>
     </view>
 
@@ -39,43 +39,28 @@
 </template>
 
 <script>
+import { fetchOrders } from '@/api/parent.js'
+
 export default {
   data() {
     return {
       current: 0,
       tabs: ['全部', '待支付', '待上课', '进行中', '已完成', '已取消'],
-      orders: [
-        {
-          name: '初中数学一对一辅导',
-          teacher: '李老师',
-          time: '2024-05-24 19:00',
-          lessons: '2课时',
-          amount: 300,
-          status: '进行中',
-          color: '#22A06B',
-          action: '查看详情'
-        },
-        {
-          name: '高中物理一对一辅导',
-          teacher: '王老师',
-          time: '2024-05-20 19:00',
-          lessons: '2课时',
-          amount: 320,
-          status: '已完成',
-          color: '#8A94A6',
-          action: '评价老师'
-        },
-        {
-          name: '英语口语提升课',
-          teacher: '张老师',
-          time: '2024-05-18 10:00',
-          lessons: '1课时',
-          amount: 150,
-          status: '已完成',
-          color: '#8A94A6',
-          action: '评价老师'
-        }
-      ]
+      orders: []
+    }
+  },
+  onShow() {
+    this.loadOrders()
+  },
+  methods: {
+    onTab(i) {
+      this.current = i
+      this.loadOrders()
+    },
+    loadOrders() {
+      fetchOrders(this.tabs[this.current]).then(list => {
+        this.orders = list
+      })
     }
   }
 }

@@ -47,22 +47,32 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchChildren, chooseChild } from '@/api/auth.js'
 
 export default {
   data() {
     return {
       statusBarHeight: 20,
       current: 0,
-      kids: [
-        { name: '张小明', grade: '初中二年级' },
-        { name: '李小美', grade: '小学五年级' }
-      ]
+      kids: []
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
   },
+  onLoad() {
+    this.loadChildren()
+  },
   methods: {
+    loadChildren() {
+      fetchChildren().then((data) => {
+        this.kids = data.children || []
+        if (data.currentStudentId) {
+          const idx = this.kids.findIndex((c) => String(c.studentId) === String(data.currentStudentId))
+          if (idx >= 0) this.current = idx
+        }
+      })
+    },
     back() {
       uni.navigateBack()
     },
@@ -70,7 +80,14 @@ export default {
       uni.showToast({ title: '新增孩子（演示）', icon: 'none' })
     },
     done() {
-      uni.reLaunch({ url: '/pages/parent/home/index' })
+      const kid = this.kids[this.current]
+      if (!kid) {
+        uni.showToast({ title: '请先选择孩子', icon: 'none' })
+        return
+      }
+      chooseChild(kid.studentId).then(() => {
+        uni.reLaunch({ url: '/pages/parent/home/index' })
+      })
     }
   }
 }

@@ -36,23 +36,21 @@
 </template>
 
 <script>
+import { fetchParentMessages } from '@/api/parent.js'
+
 export default {
   data() {
     return {
-      cats: [
-        { icon: 'horn', label: '系统消息', bg: '#EAF0FF', color: '#2B4ACB', count: 2 },
-        { icon: 'list', label: '订单消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 },
-        { icon: 'book', label: '课程消息', bg: '#EAF0FF', color: '#2B4ACB', count: 3 },
-        { icon: 'chat', label: '互动消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 }
-      ],
-      messages: [
-        { icon: 'book', bg: '#EAF0FF', color: '#2B4ACB', title: '课程提醒', desc: '距开课还有30分钟，请提醒孩子准备上课', time: '18:30' },
-        { icon: 'list', bg: '#EAF0FF', color: '#2B4ACB', title: '作业提醒', desc: '李老师布置了新的作业', time: '昨天' },
-        { icon: 'horn', bg: '#EAF0FF', color: '#2B4ACB', title: '系统通知', desc: '您的订单已支付成功', time: '05-20' },
-        { icon: 'chat', bg: '#EAF0FF', color: '#2B4ACB', title: '互动消息', desc: '李老师回复了您的问题', time: '05-18' },
-        { icon: 'gift', bg: '#EAF0FF', color: '#2B4ACB', title: '优惠活动', desc: '限时优惠活动开始啦', time: '05-16' }
-      ]
+      cats: [],
+      messages: []
     }
+  },
+  onShow() {
+    fetchParentMessages().then(data => {
+      // 后端不返回颜色，前端补齐固定的图标底色
+      this.cats = data.cats.map(c => ({ ...c, bg: '#EAF0FF', color: '#2B4ACB' }))
+      this.messages = data.messages.map(m => ({ ...m, bg: '#EAF0FF', color: '#2B4ACB' }))
+    })
   }
 }
 </script>

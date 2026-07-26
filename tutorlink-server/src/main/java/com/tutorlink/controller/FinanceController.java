@@ -24,7 +24,7 @@ import java.util.Map;
  * 财务管理：收入统计 / 提现审核 / 账单流水
  */
 @RestController
-@RequestMapping("/finance")
+@RequestMapping("/admin/finance")
 @SaCheckPermission("finance")
 public class FinanceController {
 

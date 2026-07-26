@@ -4,15 +4,13 @@
 
     <!-- 课程信息 -->
     <view class="card" style="margin-top:24rpx;">
-      <view class="t-title" style="font-size:36rpx;">高中数学一对一辅导</view>
+      <view class="t-title" style="font-size:36rpx;">{{ course.name }}</view>
       <view class="flex" style="margin-top:20rpx;">
-        <text class="tag tag-navy">一对一</text>
-        <text class="tag tag-blue">定制教学</text>
-        <text class="tag tag-orange">随时可约</text>
+        <text class="tag" :class="i === 0 ? 'tag-navy' : (i === 1 ? 'tag-blue' : 'tag-orange')" v-for="(tag, i) in course.tags" :key="i">{{ tag }}</text>
       </view>
       <view class="flex-between" style="margin-top:24rpx;">
-        <text class="t-price" style="font-size:44rpx;">¥150<text class="price-unit">/小时</text></text>
-        <text class="t-sub">已售 298 课时</text>
+        <text class="t-price" style="font-size:44rpx;">¥{{ course.price }}<text class="price-unit">/小时</text></text>
+        <text class="t-sub">已售 {{ course.students }} 课时</text>
       </view>
     </view>
 
@@ -23,7 +21,7 @@
           <tl-icon name="target" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">适合年级</text>
         </view>
-        <text class="item-row__value">高一 - 高三 ›</text>
+        <text class="item-row__value">{{ course.grade }} ›</text>
       </view>
       <view class="divider"></view>
       <view class="item-row">
@@ -31,7 +29,7 @@
           <tl-icon name="monitor" :size="32" color="#2B4ACB" class="item-row__icon" />
           <text class="item-row__label">授课方式</text>
         </view>
-        <text class="item-row__value">线上 / 线下均可 ›</text>
+        <text class="item-row__value">{{ course.mode }} ›</text>
       </view>
       <view class="divider"></view>
       <view class="item-row" style="align-items:flex-start;">
@@ -40,16 +38,14 @@
           <text class="item-row__label">课程简介</text>
         </view>
       </view>
-      <view class="intro">
-        针对高中数学知识点，个性化定制学习方案，快速提升成绩。
-      </view>
+      <view class="intro">{{ course.intro }}</view>
     </view>
 
     <!-- 课程大纲 -->
     <view class="card">
       <view class="flex-between">
         <text class="t-title">课程大纲</text>
-        <text class="t-sub">共10课时</text>
+        <text class="t-sub">共{{ course.hours }}课时</text>
       </view>
       <view class="outline">
         <view class="outline__row" v-for="(o, i) in outline" :key="i">
@@ -70,13 +66,29 @@
 </template>
 
 <script>
+import { fetchStudentCourseDetail } from '@/api/student.js'
+
 export default {
   data() {
     return {
-      outline: ['集合与常用逻辑', '函数与导数', '三角函数', '数列']
+      course: {},
+      outline: []
     }
   },
+  onLoad(options) {
+    this.loadData(options && options.id)
+  },
   methods: {
+    async loadData(id) {
+      if (!id) return
+      try {
+        const data = await fetchStudentCourseDetail(id)
+        this.course = data
+        this.outline = data.outline || []
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

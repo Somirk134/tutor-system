@@ -9,7 +9,7 @@
         <view class="lm__live-dot"></view>
         <view class="flex-1" style="margin-left:20rpx;">
           <view class="lm__live-title">孩子正在上课</view>
-          <view class="t-sub" style="margin-top:6rpx;">小明 · 初中数学一对一</view>
+          <view class="t-sub" style="margin-top:6rpx;">{{ info.student }} · {{ info.course }}</view>
         </view>
         <text class="tag tag-green">进行中</text>
       </view>
@@ -17,20 +17,20 @@
       <!-- 课程信息 -->
       <view class="card">
         <view class="flex">
-          <tl-avatar name="李老师" :size="80" />
+          <tl-avatar :name="info.teacher" :size="80" />
           <view class="flex-1" style="margin-left:20rpx;">
-            <view class="t-title" style="font-size:30rpx;">初中数学一对一</view>
-            <view class="t-sub" style="margin-top:6rpx;">李老师 · 腾讯会议授课</view>
+            <view class="t-title" style="font-size:30rpx;">{{ info.course }}</view>
+            <view class="t-sub" style="margin-top:6rpx;">{{ info.teacher }} · {{ info.method }}授课</view>
           </view>
         </view>
         <view class="divider"></view>
         <view class="lm__row">
           <text class="lm__label">开始时间</text>
-          <text class="lm__value">19:00</text>
+          <text class="lm__value">{{ startTime }}</text>
         </view>
         <view class="lm__row">
           <text class="lm__label">预计结束</text>
-          <text class="lm__value">20:30</text>
+          <text class="lm__value">{{ endTime }}</text>
         </view>
         <view class="lm__row">
           <text class="lm__label">课堂状态</text>
@@ -58,7 +58,7 @@
           <tl-icon name="check" :size="52" color="#ffffff" />
         </view>
         <view class="lm__done-title">本次课程已完成</view>
-        <view class="t-sub" style="margin-top:8rpx;">初中数学一对一 · 李老师 · 19:00~20:30</view>
+        <view class="t-sub" style="margin-top:8rpx;">{{ info.course }} · {{ info.teacher }} · {{ startTime }}~{{ endTime }}</view>
       </view>
 
       <!-- 学习报告入口 -->
@@ -89,12 +89,15 @@
 </template>
 
 <script>
+import { fetchLessonMonitor, rateLesson } from '@/api/parent.js'
+
 export default {
   data() {
     return {
       state: 'ongoing',
-      elapsed: '35分钟',
+      elapsed: '',
       rating: 5,
+      info: {},
       entries: [
         { icon: 'file-text', name: '课堂记录' },
         { icon: 'chat', name: '老师点评' },
@@ -103,10 +106,25 @@ export default {
       ]
     }
   },
-  onLoad(options) {
-    if (options && options.state) {
-      this.state = options.state
+  computed: {
+    startTime() {
+      const t = (this.info.classTime || '').split(' ')[1] || ''
+      return t.split('-')[0] || ''
+    },
+    endTime() {
+      const t = (this.info.classTime || '').split(' ')[1] || ''
+      return t.split('-')[1] || ''
     }
+  },
+  onLoad(options) {
+    fetchLessonMonitor(options && options.lessonNo).then(data => {
+      this.info = data
+      this.state = data.state
+      this.elapsed = data.elapsed
+      if (data.record && data.record.parentRating) {
+        this.rating = data.record.parentRating
+      }
+    })
   },
   methods: {
     onEntry(e) {
@@ -117,7 +135,9 @@ export default {
       }
     },
     submitRate() {
-      uni.showToast({ title: '评价已提交', icon: 'success' })
+      rateLesson(this.info.lessonNo, { rating: this.rating }).then(() => {
+        uni.showToast({ title: '评价已提交', icon: 'success' })
+      })
     }
   }
 }

@@ -9,8 +9,8 @@
     <!-- 欢迎语 + 日期区间 -->
     <div class="welcome-row">
       <div class="welcome-text">
-        <span class="welcome-title">欢迎回来，管理员！</span>
-        <span class="welcome-date">今天是 2024年5月23日 星期四</span>
+        <span class="welcome-title">欢迎回来，{{ adminName }}！</span>
+        <span class="welcome-date">{{ todayText }}</span>
       </div>
       <div class="welcome-actions">
         <el-date-picker
@@ -68,7 +68,7 @@
                   :key="tab"
                   class="tab-item"
                   :class="{ active: activeTradeTab === tab }"
-                  @click="activeTradeTab = tab"
+                  @click="onTradeTab(tab)"
                 >
                   {{ tab }}
                 </span>
@@ -96,7 +96,7 @@
           <div class="panel-card">
             <div class="panel-header">
               <span class="panel-title">热门课程TOP5</span>
-              <span class="panel-more">更多 <el-icon><ArrowRight /></el-icon></span>
+              <span class="panel-more" @click="go('/course/list')">更多 <el-icon><ArrowRight /></el-icon></span>
             </div>
             <div class="hot-course-head">报名人数</div>
             <ul class="hot-course-list">
@@ -136,12 +136,12 @@
             </el-table-column>
             <el-table-column prop="time" label="下单时间" min-width="160" />
             <el-table-column label="操作" width="70" align="center">
-              <template #default>
-                <el-link type="primary" :underline="false">查看</el-link>
+              <template #default="{ row }">
+                <el-link type="primary" :underline="false" @click="viewOrder(row)">查看</el-link>
               </template>
             </el-table-column>
           </el-table>
-          <div class="table-more">
+          <div class="table-more" @click="go('/order/list')">
             查看更多订单
             <el-icon :size="13"><ArrowRight /></el-icon>
           </div>
@@ -154,13 +154,13 @@
         <div class="panel-card">
           <div class="panel-header">
             <span class="panel-title">系统公告</span>
-            <span class="panel-more">更多 <el-icon><ArrowRight /></el-icon></span>
+            <span class="panel-more" @click="go('/content/notice')">更多 <el-icon><ArrowRight /></el-icon></span>
           </div>
           <ul class="notice-list">
             <li v-for="notice in notices" :key="notice.title" class="notice-item">
               <span v-if="notice.top" class="notice-top-tag">置顶</span>
               <span v-else class="notice-dot" :style="{ background: notice.dot }"></span>
-              <span class="notice-title">{{ notice.title }}</span>
+              <span class="notice-title" @click="go('/content/notice')">{{ notice.title }}</span>
               <span class="notice-date">{{ notice.date }}</span>
             </li>
           </ul>
@@ -175,7 +175,7 @@
             <span class="panel-title">快捷操作</span>
           </div>
           <div class="quick-grid">
-            <div v-for="action in quickActions" :key="action.label" class="quick-item">
+            <div v-for="action in quickActions" :key="action.label" class="quick-item" @click="go(action.path)">
               <div class="quick-icon" :style="{ background: action.bg }">
                 <el-icon :size="20" :color="action.color">
                   <component :is="action.icon" />
@@ -190,10 +190,10 @@
         <div class="panel-card">
           <div class="panel-header">
             <span class="panel-title">待处理事项</span>
-            <span class="panel-more">更多 <el-icon><ArrowRight /></el-icon></span>
+            <span class="panel-more" @click="go('/user/teacher')">更多 <el-icon><ArrowRight /></el-icon></span>
           </div>
           <ul class="todo-list">
-            <li v-for="todo in todoItems" :key="todo.label" class="todo-item">
+            <li v-for="todo in todoItems" :key="todo.label" class="todo-item" @click="go(todo.path)">
               <el-icon :size="15" color="#606266"><component :is="todo.icon" /></el-icon>
               <span class="todo-label">{{ todo.label }}</span>
               <span class="todo-count">{{ todo.count }}</span>
@@ -205,7 +205,7 @@
         <div class="panel-card">
           <div class="panel-header">
             <span class="panel-title">平台使用统计</span>
-            <span class="panel-more">更多 <el-icon><ArrowRight /></el-icon></span>
+            <span class="panel-more" @click="go('/finance/income')">更多 <el-icon><ArrowRight /></el-icon></span>
           </div>
           <ul class="stats-list">
             <li v-for="stat in platformStats" :key="stat.label" class="stats-item">
@@ -222,16 +222,26 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import TradeTrendChart from './components/TradeTrendChart.vue'
 import OrderStatusChart from './components/OrderStatusChart.vue'
 import UserGrowthChart from './components/UserGrowthChart.vue'
 import { dashboardApi } from '@/api'
+import { getAdmin } from '@/api/request'
 // 纯展示性 UI 配置（图标/配色/入口）仍取自本地常量
 import { quickActions, orderStatusTag } from '@/constants'
 
+const router = useRouter()
+const adminName = getAdmin()?.name || '管理员'
+
+const weekdays = ['日', '一', '二', '三', '四', '五', '六']
+const now = new Date()
+const todayText = `今天是 ${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 星期${weekdays[now.getDay()]}`
+
 const dateRange = ref<[string, string]>(['2024-05-16', '2024-05-23'])
 const tradeTabs = ['今日', '近7日', '近30日']
+const tradeRangeMap: Record<string, string> = { 今日: 'today', 近7日: '7d', 近30日: '30d' }
 const activeTradeTab = ref('近7日')
 
 const statCards = ref<any[]>([])
@@ -244,10 +254,11 @@ const latestOrders = ref<any[]>([])
 const todoItems = ref<any[]>([])
 const platformStats = ref<any[]>([])
 
+const go = (path: string, query?: Record<string, any>) => router.push({ path, query })
+
 const loadData = async () => {
   const data = await dashboardApi.overview()
   statCards.value = data.statCards || []
-  tradeTrend.value = data.tradeTrend
   orderStatus.value = data.orderStatus || []
   userGrowth.value = data.userGrowth
   hotCourses.value = data.hotCourses || []
@@ -255,9 +266,26 @@ const loadData = async () => {
   latestOrders.value = data.latestOrders || []
   todoItems.value = data.todoItems || []
   platformStats.value = data.platformStats || []
+  // 趋势图按当前选中区间取数（默认近7日直接复用聚合接口数据）
+  if (activeTradeTab.value === '近7日') {
+    tradeTrend.value = data.tradeTrend
+  } else {
+    tradeTrend.value = await dashboardApi.tradeTrend(tradeRangeMap[activeTradeTab.value])
+  }
 }
 
 onMounted(loadData)
+
+/** 切换交易趋势区间：按区间重新拉取图表数据 */
+const onTradeTab = async (tab: string) => {
+  if (activeTradeTab.value === tab) return
+  activeTradeTab.value = tab
+  tradeTrend.value = await dashboardApi.tradeTrend(tradeRangeMap[tab])
+}
+
+const viewOrder = (row: Record<string, any>) => {
+  go('/order/list', { keyword: row.orderNo })
+}
 
 const onRefresh = async () => {
   await loadData()
@@ -265,7 +293,7 @@ const onRefresh = async () => {
 }
 
 const onPublish = () => {
-  ElMessage.info('发布公告功能开发中')
+  go('/content/notice', { action: 'create' })
 }
 </script>
 
@@ -426,6 +454,14 @@ const onPublish = () => {
 .tab-item.active {
   background: #141d38;
   color: #fff;
+}
+
+.panel-more {
+  cursor: pointer;
+}
+
+.panel-more:hover {
+  color: #3b6ef5;
 }
 
 /* 热门课程 */

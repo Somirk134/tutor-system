@@ -88,11 +88,14 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { noticeTypeOptions } from '@/constants'
 import { contentApi } from '@/api'
+
+const route = useRoute()
 
 type Notice = Record<string, any>
 
@@ -122,7 +125,13 @@ const loadData = async () => {
   }
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  // 从数据概览“发布公告”跳转时自动弹出新建弹窗
+  if (route.query.action === 'create') {
+    onAdd()
+  }
+})
 
 const onSearch = () => {
   page.value = 1

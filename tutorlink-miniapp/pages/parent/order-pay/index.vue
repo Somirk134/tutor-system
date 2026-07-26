@@ -8,7 +8,7 @@
         <tl-icon name="check" :size="52" color="#ffffff" />
       </view>
       <view class="success__title">下单成功！</view>
-      <view class="success__no">订单号：2024052300001</view>
+      <view class="success__no">订单号：{{ order.orderNo }}</view>
       <view class="success__tip">请耐心等待老师确认上课安排</view>
     </view>
 
@@ -18,28 +18,28 @@
       <view class="info">
         <view class="info__row">
           <text class="info__label">课程</text>
-          <text class="info__value info__value--strong">初中数学一对一辅导</text>
+          <text class="info__value info__value--strong">{{ order.course }}</text>
         </view>
         <view class="info__row">
           <text class="info__label">老师</text>
-          <text class="info__value">李老师</text>
+          <text class="info__value">{{ order.teacher }}</text>
         </view>
         <view class="info__row">
           <text class="info__label">上课时间</text>
-          <text class="info__value">2024-05-24 19:00</text>
+          <text class="info__value">{{ order.classTime }}</text>
         </view>
         <view class="info__row">
           <text class="info__label">课时</text>
-          <text class="info__value">2课时</text>
+          <text class="info__value">{{ order.hours }}课时</text>
         </view>
         <view class="info__row">
           <text class="info__label">单价</text>
-          <text class="info__value">¥150/小时</text>
+          <text class="info__value">{{ order.unitPrice }}</text>
         </view>
         <view class="divider"></view>
         <view class="info__row">
           <text class="info__label">支付金额</text>
-          <text class="t-price" style="font-size:36rpx;">¥300</text>
+          <text class="t-price" style="font-size:36rpx;">¥{{ order.amount }}</text>
         </view>
       </view>
     </view>
@@ -54,7 +54,23 @@
 </template>
 
 <script>
+import { createOrder, payOrder } from '@/api/parent.js'
+
 export default {
+  data() {
+    return {
+      order: {}
+    }
+  },
+  onLoad(options) {
+    const courseId = options && options.courseId ? options.courseId : 1
+    // 创建订单后模拟微信支付，支付成功进入“待上课”
+    createOrder({ courseId, hours: 2 })
+      .then((order) => payOrder(order.id))
+      .then((order) => {
+        this.order = order || {}
+      })
+  },
   methods: {
     go(url) {
       uni.navigateTo({ url })

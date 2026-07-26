@@ -5,18 +5,18 @@
     <!-- 头部：老师基础信息 -->
     <view class="head">
       <view class="head__main">
-        <tl-avatar name="王老师" :size="130" />
+        <tl-avatar :name="t.name || '老师'" :size="130" />
         <view class="flex-1 head__info">
           <view class="flex-between">
-            <text class="head__name">王老师</text>
-            <text class="t-star" style="font-size:26rpx;">★ 5.0</text>
+            <text class="head__name">{{ t.name }}</text>
+            <text class="t-star" style="font-size:26rpx;">★ {{ t.rate }}</text>
           </view>
-          <view class="head__line">北京大学 · 数学</view>
-          <view class="head__line">8年教龄 | 学生 208</view>
+          <view class="head__line">{{ t.school }} · {{ t.subject }}</view>
+          <view class="head__line">{{ t.exp }}年教龄 | 学生 {{ t.students }}</view>
         </view>
       </view>
       <view class="flex-between head__price-row">
-        <text class="head__price">¥150<text class="head__unit">/小时</text></text>
+        <text class="head__price">¥{{ t.price }}<text class="head__unit">/小时</text></text>
         <view class="head__follow">收藏</view>
       </view>
     </view>
@@ -24,15 +24,15 @@
     <!-- 数据统计条 -->
     <view class="card stats">
       <view class="stats__item">
-        <text class="stats__num">208</text>
+        <text class="stats__num">{{ t.students }}</text>
         <text class="stats__label">学生数</text>
       </view>
       <view class="stats__item">
-        <text class="stats__num">99%</text>
+        <text class="stats__num">{{ t.goodRate }}</text>
         <text class="stats__label">好评率</text>
       </view>
       <view class="stats__item">
-        <text class="stats__num">5年</text>
+        <text class="stats__num">{{ t.exp }}年</text>
         <text class="stats__label">授课经验</text>
       </view>
     </view>
@@ -40,48 +40,44 @@
     <!-- 老师简介 -->
     <view class="card">
       <view class="t-title">老师简介</view>
-      <view class="intro">
-        北京大学数学系毕业，8年教学经验，擅长高中数学教学。图解高中数学知识点，帮助学生梳理知识体系，因材施教，已帮助学生考入985/211高校。
-      </view>
+      <view class="intro">{{ t.intro }}</view>
     </view>
 
     <!-- 教学科目 -->
     <view class="card">
       <view class="t-title">教学科目</view>
       <view class="flex" style="margin-top:20rpx;flex-wrap:wrap;">
-        <text class="tag tag-blue" style="margin-bottom:12rpx;">初中数学</text>
-        <text class="tag tag-blue" style="margin-bottom:12rpx;">高中数学</text>
-        <text class="tag tag-blue" style="margin-bottom:12rpx;">高考数学</text>
-        <text class="tag tag-orange" style="margin-bottom:12rpx;">数学竞赛</text>
+        <text class="tag tag-blue" style="margin-bottom:12rpx;" v-for="(s, i) in t.subjects" :key="'s' + i">{{ s }}</text>
+        <text class="tag tag-orange" style="margin-bottom:12rpx;" v-for="(tag, i) in t.tags" :key="'t' + i">{{ tag }}</text>
       </view>
     </view>
 
     <!-- 学生评价 -->
     <view class="card">
       <view class="flex-between">
-        <text class="t-title">学生评价 (208)</text>
+        <text class="t-title">学生评价 ({{ reviews.length }})</text>
         <text class="t-sub">查看全部 ›</text>
       </view>
       <view class="flex" style="margin-top:20rpx;">
-        <text class="review__score">5.0</text>
+        <text class="review__score">{{ t.rate2 }}</text>
         <tl-stars :value="5" :size="28" />
       </view>
-      <view class="review__item">
+      <view class="review__item" v-for="(r, i) in reviews" :key="i">
         <view class="flex-between">
           <view class="flex">
-            <tl-avatar name="家长张女士" :size="60" />
-            <text class="review__name">家长张女士</text>
+            <tl-avatar :name="r.user" :size="60" />
+            <text class="review__name">{{ r.user }}</text>
           </view>
-          <text class="t-sub">2024.05.20</text>
+          <text class="t-sub">★ {{ r.rating }}</text>
         </view>
-        <view class="review__content">老师讲解思路超级棒，孩子很喜欢老师上课，做题思路清晰了很多，感谢老师！</view>
+        <view class="review__content">{{ r.content }}</view>
       </view>
     </view>
 
     <!-- 底部操作 -->
     <view class="footer">
       <view class="footer__consult">咨询老师</view>
-      <view class="footer__book" @click="go('/pages/student/course-detail/index')">立即预约</view>
+      <view class="footer__book" @click="book">立即预约</view>
       <view class="safe-bottom"></view>
     </view>
     <view style="height:140rpx;"></view>
@@ -89,8 +85,38 @@
 </template>
 
 <script>
+import { fetchStudentTeacherDetail } from '@/api/student.js'
+
 export default {
+  data() {
+    return {
+      t: {},
+      reviews: [],
+      courses: []
+    }
+  },
+  onLoad(options) {
+    this.loadData(options && options.id)
+  },
   methods: {
+    async loadData(id) {
+      if (!id) return
+      try {
+        const data = await fetchStudentTeacherDetail(id)
+        this.t = data
+        this.reviews = data.reviews || []
+        this.courses = data.courses || []
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
+    book() {
+      if (this.courses.length) {
+        this.go('/pages/student/course-detail/index?id=' + this.courses[0].id)
+      } else {
+        uni.showToast({ title: '该老师暂无在售课程', icon: 'none' })
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

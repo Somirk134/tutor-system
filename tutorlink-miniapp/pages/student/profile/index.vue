@@ -5,13 +5,13 @@
     <!-- 用户信息头部 -->
     <view class="prof-head">
       <view class="flex">
-        <tl-avatar name="张同学" :size="120" />
+        <tl-avatar :name="user.name || '同学'" :size="120" />
         <view style="margin-left:24rpx;">
           <view class="flex">
-            <text class="prof-head__name">张同学</text>
+            <text class="prof-head__name">{{ user.name }}</text>
             <text class="prof-head__verify">已认证</text>
           </view>
-          <view class="prof-head__sub">初二 · 学生</view>
+          <view class="prof-head__sub">{{ user.desc }}</view>
         </view>
       </view>
     </view>
@@ -52,9 +52,12 @@
 </template>
 
 <script>
+import { fetchStudentProfile } from '@/api/student.js'
+
 export default {
   data() {
     return {
+      user: {},
       menus: [
         { icon: 'list', label: '我的订单', url: '' },
         { icon: 'star', label: '我的收藏', url: '' },
@@ -69,7 +72,17 @@ export default {
       ]
     }
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        this.user = await fetchStudentProfile()
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     },

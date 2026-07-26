@@ -5,17 +5,17 @@
     <!-- 学习记录 -->
     <view class="record" style="margin-top:24rpx;">
       <view class="record__item">
-        <text class="record__num">2.5<text class="record__unit">小时</text></text>
+        <text class="record__num">{{ stat.today }}<text class="record__unit">小时</text></text>
         <text class="record__label">今日学习</text>
       </view>
       <view class="record__line"></view>
       <view class="record__item">
-        <text class="record__num">32.5<text class="record__unit">小时</text></text>
+        <text class="record__num">{{ stat.total }}<text class="record__unit">小时</text></text>
         <text class="record__label">累计学习</text>
       </view>
       <view class="record__line"></view>
       <view class="record__item">
-        <text class="record__num">18<text class="record__unit">节</text></text>
+        <text class="record__num">{{ stat.finished }}<text class="record__unit">节</text></text>
         <text class="record__label">完成课程</text>
       </view>
     </view>
@@ -37,13 +37,13 @@
     <view class="card">
       <view class="flex-between">
         <text class="t-title">本周学习目标</text>
-        <text class="t-sub">3/5 课时</text>
+        <text class="t-sub">{{ weekGoal.done }}/{{ weekGoal.total }} 课时</text>
       </view>
       <view class="progress">
-        <view class="progress__inner" style="width:60%;"></view>
+        <view class="progress__inner" :style="{ width: goalPercent + '%' }"></view>
       </view>
       <view class="flex-between" style="margin-top:20rpx;">
-        <text class="t-sub">继续加油，还差 2 课时达成目标</text>
+        <text class="t-sub">继续加油，还差 {{ goalRemain }} 课时达成目标</text>
         <view class="plan-btn">制定计划</view>
       </view>
     </view>
@@ -53,9 +53,13 @@
 </template>
 
 <script>
+import { fetchStudyCenter } from '@/api/student.js'
+
 export default {
   data() {
     return {
+      stat: { today: 0, total: 0, finished: 0 },
+      weekGoal: { done: 0, total: 5 },
       entries: [
         { icon: 'book', color: '#2B4ACB', label: '我的课程', bg: '#EAF0FF', url: '/pages/student/courses/index' },
         { icon: 'edit', color: '#2B4ACB', label: '题库练习', bg: '#EAF0FF', url: '/pages/student/practice/index' },
@@ -66,7 +70,28 @@ export default {
       ]
     }
   },
+  computed: {
+    goalPercent() {
+      if (!this.weekGoal.total) return 0
+      return Math.min(100, Math.round(this.weekGoal.done * 100 / this.weekGoal.total))
+    },
+    goalRemain() {
+      return Math.max(0, this.weekGoal.total - this.weekGoal.done)
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        const data = await fetchStudyCenter()
+        this.stat = { today: data.today, total: data.total, finished: data.finished }
+        this.weekGoal = data.weekGoal || { done: 0, total: 5 }
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

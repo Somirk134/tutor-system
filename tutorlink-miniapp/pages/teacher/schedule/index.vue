@@ -50,6 +50,8 @@
 </template>
 
 <script>
+import { fetchTeacherSchedule } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
@@ -57,59 +59,20 @@ export default {
       days: [
         { n: 20 }, { n: 21 }, { n: 22 }, { n: 23, active: true }, { n: 24 }, { n: 25 }, { n: 26 }
       ],
-      lessons: [
-        {
-          time: '10:00-11:30',
-          name: '高一数学一对一辅导',
-          student: '张同学',
-          status: '待上课',
-          cls: 'tag-blue',
-          actions: [{ text: '调课' }, { text: '开始授课', primary: true, url: '/pages/teacher/lesson-prepare/index' }]
-        },
-        {
-          time: '14:00-15:30',
-          name: '初中数学同步提高班',
-          student: '李同学',
-          status: '待上课',
-          cls: 'tag-blue',
-          actions: [{ text: '开始授课', primary: true, url: '/pages/teacher/lesson-prepare/index' }]
-        },
-        {
-          time: '16:00-17:30',
-          name: '初中奥数培优',
-          student: '陈同学',
-          status: '待上课',
-          cls: 'tag-blue',
-          actions: []
-        },
-        {
-          time: '19:00-20:30',
-          name: '高考数学冲刺班',
-          student: '袁同学',
-          status: '待上课',
-          cls: 'tag-blue',
-          actions: []
-        },
-        {
-          time: '19:00-20:30',
-          name: '高一数学同步培优',
-          student: '王同学',
-          status: '已上课',
-          cls: 'tag-gray',
-          actions: [{ text: '课堂记录', url: '/pages/teacher/lesson-record/index' }]
-        },
-        {
-          time: '21:00-22:00',
-          name: '高一数学同步提高班',
-          student: '刘同学',
-          status: '已上课',
-          cls: 'tag-gray',
-          actions: [{ text: '课堂记录', url: '/pages/teacher/lesson-record/index' }]
-        }
-      ]
+      lessons: []
     }
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        this.lessons = await fetchTeacherSchedule() || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
     go(url) {
       if (url) uni.navigateTo({ url })
     }

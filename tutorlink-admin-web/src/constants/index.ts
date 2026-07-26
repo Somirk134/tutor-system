@@ -5,14 +5,14 @@
 
 /** 数据概览-快捷操作入口 */
 export const quickActions = [
-  { label: '添加教师', icon: 'UserFilled', color: '#16b777', bg: '#e6f8f0' },
-  { label: '发布课程', icon: 'DocumentAdd', color: '#f59a23', bg: '#fef3e6' },
-  { label: '课程审核', icon: 'Checked', color: '#3b6ef5', bg: '#e8f0fe' },
-  { label: '订单管理', icon: 'Tickets', color: '#8b5cf6', bg: '#f1ebfe' },
-  { label: '用户管理', icon: 'User', color: '#3b6ef5', bg: '#e8f0fe' },
-  { label: '评价管理', icon: 'ChatDotSquare', color: '#8b5cf6', bg: '#f1ebfe' },
-  { label: '财务统计', icon: 'TrendCharts', color: '#f59a23', bg: '#fef3e6' },
-  { label: '系统设置', icon: 'Setting', color: '#8b5cf6', bg: '#f1ebfe' }
+  { label: '添加教师', icon: 'UserFilled', color: '#16b777', bg: '#e6f8f0', path: '/user/teacher' },
+  { label: '发布课程', icon: 'DocumentAdd', color: '#f59a23', bg: '#fef3e6', path: '/course/list' },
+  { label: '课程审核', icon: 'Checked', color: '#3b6ef5', bg: '#e8f0fe', path: '/course/audit' },
+  { label: '订单管理', icon: 'Tickets', color: '#8b5cf6', bg: '#f1ebfe', path: '/order/list' },
+  { label: '用户管理', icon: 'User', color: '#3b6ef5', bg: '#e8f0fe', path: '/user/student' },
+  { label: '评价管理', icon: 'ChatDotSquare', color: '#8b5cf6', bg: '#f1ebfe', path: '/order/review' },
+  { label: '财务统计', icon: 'TrendCharts', color: '#f59a23', bg: '#fef3e6', path: '/finance/income' },
+  { label: '系统设置', icon: 'Setting', color: '#8b5cf6', bg: '#f1ebfe', path: '/system/setting' }
 ]
 
 /** 订单状态标签样式（数据概览-最新订单） */

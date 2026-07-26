@@ -12,6 +12,7 @@ import com.tutorlink.mapper.SysRoleMapper;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,7 +26,7 @@ import java.util.Map;
  * 登录认证
  */
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/admin/auth")
 public class AuthController {
 
     @Resource
@@ -76,6 +77,47 @@ public class AuthController {
         return Result.ok(buildAdminInfo(admin));
     }
 
+    /** 修改当前管理员基本资料（姓名/手机号） */
+    @PutMapping("/profile")
+    public Result<Map<String, Object>> updateProfile(@RequestBody Map<String, String> body) {
+        SysAdmin admin = adminMapper.selectById(StpUtil.getLoginIdAsLong());
+        if (admin == null) {
+            throw new BizException(401, "登录信息已失效");
+        }
+        String name = body.get("name");
+        if (name == null || name.trim().isEmpty()) {
+            throw new BizException("姓名不能为空");
+        }
+        admin.setName(name.trim());
+        admin.setPhone(body.getOrDefault("phone", admin.getPhone()));
+        adminMapper.updateById(admin);
+        return Result.ok(buildAdminInfo(admin));
+    }
+
+    /** 修改当前管理员密码，成功后强制重新登录 */
+    @PutMapping("/password")
+    public Result<Void> updatePassword(@RequestBody Map<String, String> body) {
+        String oldPassword = body.get("oldPassword");
+        String newPassword = body.get("newPassword");
+        if (oldPassword == null || newPassword == null) {
+            throw new BizException("请输入原密码和新密码");
+        }
+        if (newPassword.length() < 6 || newPassword.length() > 20) {
+            throw new BizException("新密码长度需为 6-20 位");
+        }
+        SysAdmin admin = adminMapper.selectById(StpUtil.getLoginIdAsLong());
+        if (admin == null) {
+            throw new BizException(401, "登录信息已失效");
+        }
+        if (!SaSecureUtil.md5(oldPassword).equals(admin.getPassword())) {
+            throw new BizException("原密码不正确");
+        }
+        admin.setPassword(SaSecureUtil.md5(newPassword));
+        adminMapper.updateById(admin);
+        StpUtil.logout();
+        return Result.ok();
+    }
+
     private Map<String, Object> buildAdminInfo(SysAdmin admin) {
         SysRole role = roleMapper.selectById(admin.getRoleId());
         Map<String, Object> data = new LinkedHashMap<>();
@@ -85,6 +127,8 @@ public class AuthController {
         data.put("role", role == null ? "" : role.getName());
         data.put("roleCode", role == null ? "" : role.getCode());
         data.put("perms", role == null ? null : role.getPerms());
+        data.put("phone", admin.getPhone());
+        data.put("lastLogin", admin.getLastLogin());
         return data;
     }
 }

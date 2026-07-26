@@ -35,4 +35,6 @@ public class TeacherAudit {
     /** 待审核/已通过/已拒绝/待补充 */
     private String status;
     private String remark;
+    /** 提交申请的小程序用户 wx_user.id，管理后台录入的为空 */
+    private Long wxUserId;
 }

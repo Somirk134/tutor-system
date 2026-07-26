@@ -1,8 +1,8 @@
 server:
   port: 8080
   servlet:
-    # 接口统一前缀，controller 内路径无需再写 /api/admin
-    context-path: /api/admin
+    # 接口统一前缀：管理端 /api/admin/**，小程序端 /api/mini/**（前缀在 controller 上声明）
+    context-path: /api
 
 spring:
   application:

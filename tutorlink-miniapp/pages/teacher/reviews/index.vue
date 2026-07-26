@@ -7,11 +7,11 @@
       <view class="flex-between">
         <view class="flex">
           <text class="t-sub">好评率</text>
-          <text class="overview__rate">98%</text>
+          <text class="overview__rate">{{ goodRate }}</text>
         </view>
-        <text class="t-sub">全部评价(156) ›</text>
+        <text class="t-sub">全部评价({{ total }}) ›</text>
       </view>
-      <view class="t-sub" style="margin-top:16rpx;">全部评价 (156)</view>
+      <view class="t-sub" style="margin-top:16rpx;">全部评价 ({{ total }})</view>
     </view>
 
     <!-- 评价列表 -->
@@ -31,22 +31,54 @@
       </view>
       <view class="review__content">{{ r.content }}</view>
       <view class="review__reply" v-if="!r.replied">
-        <text class="review__reply-btn">回复</text>
+        <text class="review__reply-btn" @click="reply(r)">回复</text>
       </view>
     </view>
   </view>
 </template>
 
 <script>
+import { fetchTeacherReviews, replyTeacherReview } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
-      reviews: [
-        { name: '张同学', grade: '高一', stars: 5, time: '05-23', content: '讲得非常清晰，方法很实用，收获很大！' },
-        { name: '李同学', grade: '初二', stars: 5, time: '05-22', content: '很有耐心，遇到不懂的题都会细心讲解，赞！' },
-        { name: '王同学', grade: '高三', stars: 4, time: '05-21', content: '提分明显，解题思路清晰，感谢老师！' },
-        { name: '陈同学', grade: '初三', stars: 4, time: '05-20', content: '课程不错，节奏把握很好，继续加油！' }
-      ]
+      goodRate: '',
+      total: 0,
+      reviews: []
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
+  methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherReviews()
+        this.goodRate = data.goodRate
+        this.total = data.total
+        this.reviews = data.list || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
+    reply(r) {
+      uni.showModal({
+        title: '回复评价',
+        editable: true,
+        placeholderText: '请输入回复内容',
+        success: async (res) => {
+          if (res.confirm && res.content) {
+            try {
+              await replyTeacherReview(r.id, res.content)
+              uni.showToast({ title: '已回复', icon: 'success' })
+              this.loadData()
+            } catch (e) {
+              // 请求层已统一提示
+            }
+          }
+        }
+      })
     }
   }
 }

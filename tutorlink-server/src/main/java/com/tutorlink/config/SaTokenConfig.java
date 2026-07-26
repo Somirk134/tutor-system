@@ -20,10 +20,10 @@ public class SaTokenConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 除登录接口外，其余接口均需登录
+        // 除登录接口外，其余接口均需登录（管理端 /admin/**、小程序端 /mini/**）
         registry.addInterceptor(new SaInterceptor(handle -> StpUtil.checkLogin()))
                 .addPathPatterns("/**")
-                .excludePathPatterns("/auth/login");
+                .excludePathPatterns("/admin/auth/login", "/mini/auth/**");
     }
 
     @Bean

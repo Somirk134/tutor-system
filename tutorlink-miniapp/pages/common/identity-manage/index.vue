@@ -42,26 +42,52 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchIdentities, chooseIdentity } from '@/api/auth.js'
+import { getUser, setUser, setIdentities } from '@/utils/request.js'
 
 export default {
   data() {
     return {
       statusBarHeight: 20,
       roles: [
-        { icon: 'users', name: '家长身份', desc: '为孩子寻找合适的老师', opened: true },
-        { icon: 'cap', name: '学生身份', desc: '提升学习成绩，规划未来', opened: true },
-        { icon: 'blackboard', name: '教师身份', desc: '自由授课，成就更多学生', opened: false }
+        { icon: 'users', role: 'parent', name: '家长身份', desc: '为孩子寻找合适的老师', opened: false },
+        { icon: 'cap', role: 'student', name: '学生身份', desc: '提升学习成绩，规划未来', opened: false },
+        { icon: 'blackboard', role: 'teacher', name: '教师身份', desc: '自由授课，成就更多学生', opened: false }
       ]
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
   },
+  onShow() {
+    this.loadIdentities()
+  },
   methods: {
+    loadIdentities() {
+      fetchIdentities().then((list) => {
+        const opened = (list || []).map((item) => item.role)
+        setIdentities(opened)
+        this.roles.forEach((r) => {
+          r.opened = opened.includes(r.role)
+        })
+      })
+    },
     apply(r) {
-      if (r.icon === 'blackboard') {
+      if (r.role === 'teacher') {
         uni.navigateTo({ url: '/pages/common/become-teacher/index' })
+        return
       }
+      const user = getUser() || {}
+      uni.showLoading({ title: '开通中', mask: true })
+      chooseIdentity([r.role], user.role || r.role)
+        .then((data) => {
+          uni.hideLoading()
+          setUser(data.user)
+          setIdentities(data.identities)
+          r.opened = true
+          uni.showToast({ title: '开通成功', icon: 'none' })
+        })
+        .catch(() => uni.hideLoading())
     },
     back() {
       uni.navigateBack()

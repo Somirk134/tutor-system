@@ -41,8 +41,6 @@ const render = () => {
     },
     yAxis: {
       type: 'value',
-      max: 200000,
-      interval: 50000,
       axisLabel: {
         color: '#909399',
         fontSize: 12,

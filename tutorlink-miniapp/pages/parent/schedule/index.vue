@@ -50,58 +50,21 @@
 </template>
 
 <script>
+import { fetchSchedule } from '@/api/parent.js'
+
 export default {
   data() {
     return {
       weekDays: ['日', '一', '二', '三', '四', '五', '六'],
-      days: [
-        { n: 19 }, { n: 20 }, { n: 21 }, { n: 22 },
-        { n: 23, active: true, marked: true },
-        { n: 24, marked: true },
-        { n: 25, marked: true }
-      ],
-      scheduleDays: [
-        {
-          date: '05月23日',
-          label: '今天',
-          lessons: [
-            {
-              time: '19:00-20:30',
-              status: '即将开始',
-              statusClass: 'tag-green',
-              name: '初中数学一对一辅导',
-              teacher: '李老师'
-            }
-          ]
-        },
-        {
-          date: '05月24日',
-          label: '明天',
-          lessons: [
-            {
-              time: '19:00-20:30',
-              status: '待上课',
-              statusClass: 'tag-blue',
-              name: '高中物理一对一辅导',
-              teacher: '王老师'
-            }
-          ]
-        },
-        {
-          date: '05月25日',
-          label: '星期六',
-          lessons: [
-            {
-              time: '10:00-11:30',
-              status: '待上课',
-              statusClass: 'tag-blue',
-              name: '英语口语提升课',
-              teacher: '张老师'
-            }
-          ]
-        }
-      ]
+      days: [],
+      scheduleDays: []
     }
+  },
+  onShow() {
+    fetchSchedule().then(data => {
+      this.days = data.days
+      this.scheduleDays = data.scheduleDays
+    })
   },
   methods: {
     go(url) {

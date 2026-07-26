@@ -19,22 +19,22 @@
     <view class="card">
       <view class="metrics">
         <view class="metrics__item">
-          <text class="metrics__num">1526</text>
+          <text class="metrics__num">{{ metrics.views }}</text>
           <text class="metrics__label">浏览量</text>
           <text class="metrics__delta up">较昨日 ↑</text>
         </view>
         <view class="metrics__item">
-          <text class="metrics__num">286</text>
+          <text class="metrics__num">{{ metrics.consults }}</text>
           <text class="metrics__label">咨询量</text>
           <text class="metrics__delta up">周均值 ↑</text>
         </view>
         <view class="metrics__item">
-          <text class="metrics__num">156</text>
+          <text class="metrics__num">{{ metrics.deals }}</text>
           <text class="metrics__label">成交量</text>
           <text class="metrics__delta down">较昨日 ↓</text>
         </view>
         <view class="metrics__item">
-          <text class="metrics__num" style="color:#F2622B;">5680</text>
+          <text class="metrics__num" style="color:#F2622B;">{{ metrics.income }}</text>
           <text class="metrics__label">收入</text>
           <text class="metrics__delta up">本月 ↑</text>
         </view>
@@ -70,13 +70,13 @@
 </template>
 
 <script>
+import { fetchTeacherCourseData } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
-      ranks: [
-        { name: '高一数学一对一辅导', views: 856, deals: 66 },
-        { name: '高考数学冲刺班', views: 621, deals: 56 }
-      ],
+      metrics: { views: 0, consults: 0, deals: 0, income: 0 },
+      ranks: [],
       series: [
         { color: '#22A06B', data: [40, 55, 45, 70, 60, 90, 80, 110, 100] },
         { color: '#2B4ACB', data: [20, 28, 24, 40, 32, 52, 46, 66, 58] },
@@ -87,7 +87,19 @@ export default {
   onReady() {
     this.drawChart()
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherCourseData()
+        this.metrics = data.metrics
+        this.ranks = data.ranks
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
     drawChart() {
       const ctx = uni.createCanvasContext('dataTrend', this)
       const W = 320

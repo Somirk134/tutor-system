@@ -23,7 +23,7 @@
       class="card t-card"
       v-for="(t, i) in teachers"
       :key="i"
-      @click="go('/pages/student/teacher-detail/index')"
+      @click="go('/pages/student/teacher-detail/index?id=' + t.id)"
     >
       <tl-avatar :name="t.name" :size="110" />
       <view class="flex-1 t-card__info">
@@ -50,18 +50,25 @@
 </template>
 
 <script>
+import { fetchStudentTeachers } from '@/api/student.js'
+
 export default {
   data() {
     return {
-      teachers: [
-        { name: '李老师', rate: 4.9, rate2: 4.9, school: '清华大学', subject: '物理', exp: 6, students: 156, price: 160, tags: ['经验丰富', '数学答疑'] },
-        { name: '王老师', rate: 5.0, rate2: 4.0, school: '北京大学', subject: '数学', exp: 8, students: 208, price: 150, tags: ['高考数学', '竞赛辅导'] },
-        { name: '刘老师', rate: 4.8, rate2: 4.9, school: '复旦大学', subject: '英语', exp: 5, students: 122, price: 140, tags: ['口语交流', '重点提升'] },
-        { name: '陈老师', rate: 4.9, rate2: 4.9, school: '浙江大学', subject: '化学', exp: 4, students: 96, price: 150, tags: ['善提总结', '奥赛精讲'] }
-      ]
+      teachers: []
     }
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        this.teachers = await fetchStudentTeachers()
+      } catch (e) {
+        this.teachers = []
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

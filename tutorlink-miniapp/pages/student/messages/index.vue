@@ -36,22 +36,27 @@
 </template>
 
 <script>
+import { fetchStudentMessages } from '@/api/student.js'
+
 export default {
   data() {
     return {
-      cats: [
-        { icon: 'horn', color: '#2B4ACB', label: '系统消息', bg: '#EAF0FF', count: 2 },
-        { icon: 'book', color: '#2B4ACB', label: '课程消息', bg: '#EAF0FF', count: 3 },
-        { icon: 'chat', color: '#2B4ACB', label: '互动消息', bg: '#EAF0FF', count: 1 },
-        { icon: 'bell', color: '#2B4ACB', label: '通知消息', bg: '#EAF0FF', count: 0 }
-      ],
-      messages: [
-        { icon: 'book', color: '#2B4ACB', bg: '#EAF0FF', title: '课程提醒', desc: '您的数学课将于今天14:00开始', time: '13:30' },
-        { icon: 'edit', color: '#2B4ACB', bg: '#EAF0FF', title: '作业提醒', desc: '王老师布置了新的课后作业', time: '昨天' },
-        { icon: 'horn', color: '#2B4ACB', bg: '#EAF0FF', title: '系统通知', desc: '您的课程预约已确认', time: '05-20' },
-        { icon: 'chat', color: '#2B4ACB', bg: '#EAF0FF', title: '互动消息', desc: '王老师回复了您的提问', time: '05-18' },
-        { icon: 'gift', color: '#2B4ACB', bg: '#EAF0FF', title: '优惠活动', desc: '暑期课程限时优惠开始啦', time: '05-16' }
-      ]
+      cats: [],
+      messages: []
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
+  methods: {
+    async loadData() {
+      try {
+        const data = await fetchStudentMessages()
+        this.cats = (data.cats || []).map(c => ({ ...c, bg: '#EAF0FF', color: '#2B4ACB' }))
+        this.messages = (data.messages || []).map(m => ({ ...m, bg: '#EAF0FF', color: '#2B4ACB' }))
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
     }
   }
 }

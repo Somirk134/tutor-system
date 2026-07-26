@@ -7,40 +7,40 @@
       <view class="t-title">基础信息</view>
       <view class="form-item">
         <text class="form-item__label">课程名称</text>
-        <input class="form-item__input" placeholder="请输入课程标题（不超过20字）" placeholder-class="ph" />
+        <input class="form-item__input" v-model="form.name" placeholder="请输入课程标题（不超过20字）" placeholder-class="ph" maxlength="20" />
       </view>
       <view class="form-item">
         <text class="form-item__label">学科分类</text>
-        <view class="form-item__select">
-          <text class="ph">选择学科</text>
+        <view class="form-item__select" @click="pickSubject">
+          <text :class="form.subject ? '' : 'ph'">{{ form.subject || '选择学科' }}</text>
           <text class="form-item__arrow">›</text>
         </view>
       </view>
       <view class="form-item">
         <text class="form-item__label">年级阶段</text>
-        <view class="form-item__select">
-          <text class="ph">选择年级</text>
+        <view class="form-item__select" @click="pickGrade">
+          <text :class="form.grade ? '' : 'ph'">{{ form.grade || '选择年级' }}</text>
           <text class="form-item__arrow">›</text>
         </view>
       </view>
       <view class="form-item">
         <text class="form-item__label">授课方式</text>
         <view class="opts">
-          <view class="opts__item active">线上授课</view>
-          <view class="opts__item">线下授课</view>
+          <view class="opts__item" :class="{ active: form.mode === '线上授课' }" @click="form.mode = '线上授课'">线上授课</view>
+          <view class="opts__item" :class="{ active: form.mode === '线下授课' }" @click="form.mode = '线下授课'">线下授课</view>
         </view>
       </view>
       <view class="form-item">
         <text class="form-item__label">授课形式</text>
         <view class="opts">
-          <view class="opts__item active">一对一</view>
-          <view class="opts__item">小班课(2-5人)</view>
+          <view class="opts__item" :class="{ active: form.type === '一对一' }" @click="form.type = '一对一'">一对一</view>
+          <view class="opts__item" :class="{ active: form.type === '小班课(2-5人)' }" @click="form.type = '小班课(2-5人)'">小班课(2-5人)</view>
         </view>
       </view>
       <view class="form-item">
         <text class="form-item__label">课时价格</text>
         <view class="price-row">
-          <input class="form-item__input" placeholder="输入课时价格" placeholder-class="ph" type="digit" />
+          <input class="form-item__input" v-model="form.price" placeholder="输入课时价格" placeholder-class="ph" type="digit" />
           <text class="price-row__unit">元/小时</text>
         </view>
       </view>
@@ -51,18 +51,18 @@
       <view class="t-title">课程详情</view>
       <view class="form-item">
         <text class="form-item__label">课程简介</text>
-        <textarea class="form-item__textarea" placeholder="请输入课程简介（不超过200字）" placeholder-class="ph" />
+        <textarea class="form-item__textarea" v-model="form.intro" placeholder="请输入课程简介（不超过200字）" placeholder-class="ph" maxlength="200" />
       </view>
       <view class="form-item">
         <text class="form-item__label">教学内容</text>
-        <textarea class="form-item__textarea" placeholder="请输入教学内容" placeholder-class="ph" />
+        <textarea class="form-item__textarea" v-model="form.content" placeholder="请输入教学内容" placeholder-class="ph" />
       </view>
     </view>
 
     <!-- 底部操作 -->
     <view class="footer">
-      <view class="footer__draft">保存草稿</view>
-      <view class="footer__submit">提交审核</view>
+      <view class="footer__draft" @click="saveDraft">保存草稿</view>
+      <view class="footer__submit" @click="submit">提交审核</view>
       <view class="safe-bottom"></view>
     </view>
     <view style="height:140rpx;"></view>
@@ -70,7 +70,80 @@
 </template>
 
 <script>
-export default {}
+import { publishTeacherCourse } from '@/api/teacher.js'
+
+export default {
+  data() {
+    return {
+      subjects: ['高中数学', '初中数学', '高中英语', '初中英语', '高中物理', '竞赛数学'],
+      grades: ['初一', '初二', '初三', '高一', '高二', '高三'],
+      submitting: false,
+      form: {
+        name: '',
+        subject: '',
+        grade: '',
+        mode: '线上授课',
+        type: '一对一',
+        price: '',
+        intro: '',
+        content: ''
+      }
+    }
+  },
+  methods: {
+    pickSubject() {
+      uni.showActionSheet({
+        itemList: this.subjects,
+        success: (res) => {
+          this.form.subject = this.subjects[res.tapIndex]
+        }
+      })
+    },
+    pickGrade() {
+      uni.showActionSheet({
+        itemList: this.grades,
+        success: (res) => {
+          this.form.grade = this.grades[res.tapIndex]
+        }
+      })
+    },
+    saveDraft() {
+      uni.showToast({ title: '功能演示', icon: 'none' })
+    },
+    async submit() {
+      if (!this.form.name) {
+        uni.showToast({ title: '请输入课程名称', icon: 'none' })
+        return
+      }
+      if (!this.form.price) {
+        uni.showToast({ title: '请输入课时价格', icon: 'none' })
+        return
+      }
+      if (this.submitting) {
+        return
+      }
+      this.submitting = true
+      try {
+        await publishTeacherCourse({
+          name: this.form.name,
+          subject: this.form.subject,
+          grade: this.form.grade,
+          mode: this.form.mode + ' · ' + this.form.type,
+          price: this.form.price,
+          intro: this.form.intro || this.form.content
+        })
+        uni.showToast({ title: '已提交审核', icon: 'none' })
+        setTimeout(() => {
+          uni.navigateBack()
+        }, 800)
+      } catch (e) {
+        // 请求层已统一提示
+      } finally {
+        this.submitting = false
+      }
+    }
+  }
+}
 </script>
 
 <style scoped>

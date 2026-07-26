@@ -34,23 +34,27 @@
 </template>
 
 <script>
+import { fetchTeacherMessages } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
-      cats: [
-        { icon: 'horn', label: '系统消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 },
-        { icon: 'list', label: '订单消息', bg: '#EAF0FF', color: '#2B4ACB', count: 2 },
-        { icon: 'book', label: '课程消息', bg: '#EAF0FF', color: '#2B4ACB', count: 3 },
-        { icon: 'chat', label: '互动消息', bg: '#EAF0FF', color: '#2B4ACB', count: 2 },
-        { icon: 'users', label: '学生消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 }
-      ],
-      messages: [
-        { icon: 'list', bg: '#EAF0FF', color: '#2B4ACB', title: '订单通知', desc: '有新的课程预约，请及时处理', time: '10:30' },
-        { icon: 'book', bg: '#EAF0FF', color: '#2B4ACB', title: '课程预约', desc: '张同学预约了您的课程', time: '昨天' },
-        { icon: 'star', bg: '#EAF0FF', color: '#2B4ACB', title: '学生评价', desc: '王同学对您的课程进行了评价', time: '05-22' },
-        { icon: 'horn', bg: '#EAF0FF', color: '#2B4ACB', title: '系统通知', desc: '平台规则更新提醒', time: '05-20' },
-        { icon: 'gift', bg: '#EAF0FF', color: '#2B4ACB', title: '活动通知', desc: '教师节活动即将开始', time: '05-18' }
-      ]
+      cats: [],
+      messages: []
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
+  methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherMessages()
+        this.cats = (data.cats || []).map(c => ({ ...c, bg: '#EAF0FF', color: '#2B4ACB' }))
+        this.messages = (data.messages || []).map(m => ({ ...m, bg: '#EAF0FF', color: '#2B4ACB' }))
+      } catch (e) {
+        // 请求层已统一提示
+      }
     }
   }
 }

@@ -102,6 +102,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -115,7 +116,8 @@ const total = ref(0)
 const page = ref(1)
 const pageSize = 10
 const loading = ref(false)
-const keyword = ref('')
+// 支持从数据概览“查看订单”携带订单号进入时直接筛选
+const keyword = ref(String(useRoute().query.keyword || ''))
 const statusFilter = ref('')
 const dateRange = ref<[Date, Date] | null>(null)
 

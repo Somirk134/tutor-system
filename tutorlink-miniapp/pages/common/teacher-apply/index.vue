@@ -41,6 +41,8 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { submitTeacherApply } from '@/api/common.js'
+import { getUser } from '@/utils/request.js'
 
 export default {
   data() {
@@ -62,7 +64,21 @@ export default {
       uni.navigateBack()
     },
     next() {
-      uni.navigateTo({ url: '/pages/common/apply-result/index' })
+      const user = getUser() || {}
+      uni.showLoading({ title: '提交中', mask: true })
+      submitTeacherApply({
+        name: user.nickname || '微信用户',
+        phone: user.phone || '',
+        school: '待完善',
+        education: '待完善',
+        major: '待完善',
+        experience: '小程序提交的入驻申请，资料待平台审核补充'
+      })
+        .then(() => {
+          uni.hideLoading()
+          uni.navigateTo({ url: '/pages/common/apply-result/index' })
+        })
+        .catch(() => uni.hideLoading())
     }
   }
 }

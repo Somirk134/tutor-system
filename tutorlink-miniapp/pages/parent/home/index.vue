@@ -50,8 +50,8 @@
             <tl-icon name="child" :size="36" color="#ffffff" />
           </view>
           <view style="margin-left:20rpx;">
-            <view class="kid-card__name">张小明</view>
-            <view class="kid-card__grade">初中二年级</view>
+            <view class="kid-card__name">{{ kid.name }}</view>
+            <view class="kid-card__grade">{{ kid.grade }}</view>
           </view>
         </view>
         <view class="kid-card__switch" @click="go('/pages/login/children/index')">
@@ -61,10 +61,10 @@
       </view>
       <view class="kid-card__progress-row">
         <text class="kid-card__progress-label">学习进度</text>
-        <text class="kid-card__progress-val">本周学习 4.5 小时 · 完成 3 节课</text>
+        <text class="kid-card__progress-val">{{ kid.studyText }}</text>
       </view>
       <view class="kid-card__bar">
-        <view class="kid-card__bar-inner" style="width:65%;"></view>
+        <view class="kid-card__bar-inner" :style="{ width: kid.progress + '%' }"></view>
       </view>
     </view>
 
@@ -74,13 +74,13 @@
         <text class="t-title">近期课程</text>
         <text class="t-sub" @click="go('/pages/parent/schedule/index')">全部 ›</text>
       </view>
-      <view class="lesson" @click="go('/pages/parent/lesson-monitor/index')">
+      <view class="lesson" v-if="recentLesson" @click="go('/pages/parent/lesson-monitor/index?lessonNo=' + recentLesson.lessonNo)">
         <view class="lesson__icon">
           <tl-icon name="book-open" :size="36" color="#2B4ACB" />
         </view>
         <view class="flex-1" style="margin-left:20rpx;">
-          <view class="lesson__name">数学提高班 · 王老师</view>
-          <view class="t-sub" style="margin-top:8rpx;">05-24 19:00 上课</view>
+          <view class="lesson__name">{{ recentLesson.name }}</view>
+          <view class="t-sub" style="margin-top:8rpx;">{{ recentLesson.time }}</view>
         </view>
         <view class="lesson__btn" @click.stop="go('/pages/parent/study-report/index')">查看学习报告</view>
       </view>
@@ -96,7 +96,7 @@
         class="teacher"
         v-for="(t, i) in teachers"
         :key="i"
-        @click="go('/pages/parent/teacher-detail/index')"
+        @click="go('/pages/parent/teacher-detail/index?id=' + t.id)"
       >
         <tl-avatar :name="t.name" :size="100" />
         <view class="flex-1 teacher__info">
@@ -120,6 +120,7 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchParentHome } from '@/api/parent.js'
 
 export default {
   data() {
@@ -135,16 +136,25 @@ export default {
         { icon: 'calendar-check', label: '学习计划', url: '/pages/parent/schedule/index' },
         { icon: 'dots', label: '更多', url: '' }
       ],
-      teachers: [
-        { name: '王老师', desc: '高中数学 · 5年教龄', rate: '4.9', students: 128, price: 150 },
-        { name: '李老师', desc: '初中英语 · 5年教龄', rate: '4.8', students: 96, price: 120 }
-      ]
+      kid: { name: '', grade: '', progress: 0, studyText: '' },
+      recentLesson: null,
+      teachers: []
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
   },
+  onShow() {
+    this.loadHome()
+  },
   methods: {
+    loadHome() {
+      fetchParentHome().then((data) => {
+        this.kid = data.kid || this.kid
+        this.recentLesson = data.recentLesson || null
+        this.teachers = data.teachers || []
+      })
+    },
     go(url) {
       uni.navigateTo({ url })
     }

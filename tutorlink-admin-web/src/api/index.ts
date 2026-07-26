@@ -14,12 +14,16 @@ export type Query = Record<string, any>
 export const authApi = {
   login: (data: { username: string; password: string }) => request.post<any>('/auth/login', data),
   logout: () => request.post<void>('/auth/logout'),
-  info: () => request.get<any>('/auth/info')
+  info: () => request.get<any>('/auth/info'),
+  updateProfile: (data: { name: string; phone?: string }) => request.put<any>('/auth/profile', data),
+  updatePassword: (data: { oldPassword: string; newPassword: string }) => request.put<void>('/auth/password', data)
 }
 
 // ==================== 数据概览 ====================
 export const dashboardApi = {
-  overview: () => request.get<any>('/dashboard/overview')
+  overview: () => request.get<any>('/dashboard/overview'),
+  tradeTrend: (range: string) => request.get<any>('/dashboard/trade-trend', { params: { range } }),
+  notifications: () => request.get<any>('/dashboard/notifications')
 }
 
 // ==================== 用户管理 ====================
@@ -35,6 +39,7 @@ export const userApi = {
   deleteParent: (id: number) => request.delete<void>(`/users/parents/${id}`),
 
   teachers: (params: Query) => request.get<PageData>('/users/teachers', { params }),
+  createTeacher: (data: any) => request.post<any>('/users/teachers', data),
   updateTeacher: (id: number, data: any) => request.put<void>(`/users/teachers/${id}`, data),
   deleteTeacher: (id: number) => request.delete<void>(`/users/teachers/${id}`),
 

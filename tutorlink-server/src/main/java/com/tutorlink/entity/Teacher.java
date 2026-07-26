@@ -46,6 +46,13 @@ public class Teacher {
     /** 学生评价 [{user, rating, content, reply}] */
     @TableField(typeHandler = JacksonTypeHandler.class)
     private List<Map<String, Object>> reviews;
+    /** 近期评分（小程序展示） */
+    private BigDecimal rate2;
+    /** 课时价 元/小时（小程序展示） */
+    private Integer price;
+    /** 特色标签（小程序展示） */
+    @TableField(typeHandler = JacksonTypeHandler.class)
+    private List<String> tags;
     /** 小程序预留 */
     private String openid;
 }

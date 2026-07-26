@@ -23,14 +23,36 @@
 </template>
 
 <script>
+import { wxLogin } from '@/api/auth.js'
+import { setToken, setUser, setIdentities, HOME_PAGES } from '@/utils/request.js'
+
 export default {
   methods: {
     onWxLogin() {
       uni.showLoading({ title: '授权登录中', mask: true })
-      setTimeout(() => {
-        uni.hideLoading()
-        uni.navigateTo({ url: '/pages/login/identity/index' })
-      }, 600)
+      uni.login({
+        provider: 'weixin',
+        success: (res) => {
+          wxLogin(res.code)
+            .then((data) => {
+              uni.hideLoading()
+              setToken(data.token)
+              setUser(data.user)
+              setIdentities(data.identities)
+              const role = data.user && data.user.role
+              if (role && HOME_PAGES[role]) {
+                uni.reLaunch({ url: HOME_PAGES[role] })
+              } else {
+                uni.navigateTo({ url: '/pages/login/identity/index' })
+              }
+            })
+            .catch(() => uni.hideLoading())
+        },
+        fail: () => {
+          uni.hideLoading()
+          uni.showToast({ title: '微信授权失败', icon: 'none' })
+        }
+      })
     }
   }
 }

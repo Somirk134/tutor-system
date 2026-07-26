@@ -7,9 +7,9 @@
       <view class="flex-between">
         <view>
           <view class="balance__label">可提现收入（元）</view>
-          <view class="balance__num">3680.00</view>
+          <view class="balance__num">{{ balance }}</view>
         </view>
-        <view class="balance__btn">提现</view>
+        <view class="balance__btn" @click="withdraw">提现</view>
       </view>
     </view>
 
@@ -18,11 +18,11 @@
       <view class="income-stat">
         <view class="income-stat__item">
           <text class="t-sub">本月收入（元）</text>
-          <text class="income-stat__num">5600.00</text>
+          <text class="income-stat__num">{{ month }}</text>
         </view>
         <view class="income-stat__item">
           <text class="t-sub">累计收入（元）</text>
-          <text class="income-stat__num">25680.00</text>
+          <text class="income-stat__num">{{ total }}</text>
         </view>
       </view>
       <view class="flex" style="margin-top:16rpx;">
@@ -55,7 +55,7 @@
           <view class="rec__name">{{ r.name }}</view>
           <view class="t-sub" style="margin-top:8rpx;">{{ r.time }}</view>
         </view>
-        <text class="rec__amount">+{{ r.amount.toFixed(2) }}</text>
+        <text class="rec__amount">+{{ r.amount }}</text>
       </view>
     </view>
 
@@ -64,6 +64,8 @@
 </template>
 
 <script>
+import { fetchTeacherIncome } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
@@ -72,17 +74,34 @@ export default {
         { icon: 'card', color: '#2B4ACB', label: '提现记录' },
         { icon: 'chart', color: '#2B4ACB', label: '收入统计' }
       ],
-      records: [
-        { name: '高一数学一对一辅导', time: '05-24 20:30', amount: 150 },
-        { name: '初中数学同步提高班', time: '05-23 20:30', amount: 120 }
-      ],
+      balance: '0.00',
+      month: '0.00',
+      total: '0.00',
+      records: [],
       trendData: [420, 300, 560, 480, 720, 640, 900, 860, 1100]
     }
+  },
+  onShow() {
+    this.loadData()
   },
   onReady() {
     this.drawTrend()
   },
   methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherIncome()
+        this.balance = data.balance
+        this.month = data.month
+        this.total = data.total
+        this.records = data.records || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
+    withdraw() {
+      uni.showToast({ title: '提现申请演示', icon: 'none' })
+    },
     drawTrend() {
       const ctx = uni.createCanvasContext('trend', this)
       const W = 320

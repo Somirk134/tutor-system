@@ -43,19 +43,19 @@
     </view>
 
     <!-- 进行中的课程 -->
-    <view class="card">
+    <view class="card" v-if="ongoing">
       <view class="t-title">进行中的课程</view>
       <view class="ongoing">
-        <tl-avatar name="王老师" :size="88" />
+        <tl-avatar :name="ongoing.teacher" :size="88" />
         <view class="flex-1" style="margin-left:20rpx;">
-          <view class="ongoing__name">高中数学一对一</view>
-          <view class="t-sub" style="margin-top:8rpx;">王老师 · 05-24 19:00</view>
+          <view class="ongoing__name">{{ ongoing.name }}</view>
+          <view class="t-sub" style="margin-top:8rpx;">{{ ongoing.teacher }} · {{ ongoing.time }}</view>
           <view class="ongoing__count">
             <tl-icon name="clock" :size="24" color="#F2622B" />
             <text class="ongoing__count-text">距开始 02:35:20</text>
           </view>
         </view>
-        <view class="ongoing__btn" @click="go('/pages/student/lesson-space/index')">进入课程</view>
+        <view class="ongoing__btn" @click="go('/pages/student/lesson-space/index?lessonNo=' + ongoing.lessonNo)">进入课程</view>
       </view>
     </view>
 
@@ -69,7 +69,7 @@
         class="course"
         v-for="(c, i) in courses"
         :key="i"
-        @click="go('/pages/student/course-detail/index')"
+        @click="go('/pages/student/course-detail/index?id=' + c.id)"
       >
         <view class="course__icon">
           <tl-icon name="book-open" :size="40" color="#2B4ACB" />
@@ -93,6 +93,7 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchStudentHome } from '@/api/student.js'
 
 export default {
   data() {
@@ -104,16 +105,26 @@ export default {
         { icon: 'file-text', label: '错题本', url: '/pages/student/mistakes/index' },
         { icon: 'calendar-check', label: '学习计划', url: '/pages/student/study-center/index' }
       ],
-      courses: [
-        { name: '初中英语拔高班', desc: '李老师 · 每周三 19:00', rate: '4.8', sold: 216, price: 120 },
-        { name: '高中数学冲刺班', desc: '王老师 · 每周六 10:00', rate: '4.9', sold: 298, price: 150 }
-      ]
+      ongoing: null,
+      courses: []
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
   },
+  onShow() {
+    this.loadData()
+  },
   methods: {
+    async loadData() {
+      try {
+        const data = await fetchStudentHome()
+        this.ongoing = data.ongoing || null
+        this.courses = data.courses || []
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     }

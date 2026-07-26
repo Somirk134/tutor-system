@@ -41,15 +41,17 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { chooseIdentity } from '@/api/auth.js'
+import { setUser, setIdentities, HOME_PAGES } from '@/utils/request.js'
 
 export default {
   data() {
     return {
       statusBarHeight: 20,
       roles: [
-        { icon: 'users', name: '我是家长', desc: '为孩子寻找合适的老师', checked: true },
-        { icon: 'cap', name: '我是学生', desc: '提升学习成绩，规划未来', checked: false },
-        { icon: 'blackboard', name: '我是教师', desc: '自由授课，成就更多学生', checked: false }
+        { icon: 'users', name: '我是家长', desc: '为孩子寻找合适的老师', role: 'parent', checked: true },
+        { icon: 'cap', name: '我是学生', desc: '提升学习成绩，规划未来', role: 'student', checked: false },
+        { icon: 'blackboard', name: '我是教师', desc: '自由授课，成就更多学生', role: 'teacher', checked: false }
       ]
     }
   },
@@ -64,16 +66,25 @@ export default {
       this.roles[i].checked = !this.roles[i].checked
     },
     confirm() {
-      const parent = this.roles[0].checked
-      if (parent) {
-        uni.navigateTo({ url: '/pages/login/children/index' })
-      } else if (this.roles[1].checked) {
-        uni.reLaunch({ url: '/pages/student/home/index' })
-      } else if (this.roles[2].checked) {
-        uni.reLaunch({ url: '/pages/teacher/home/index' })
-      } else {
+      const selected = this.roles.filter((r) => r.checked).map((r) => r.role)
+      if (!selected.length) {
         uni.showToast({ title: '请至少选择一个身份', icon: 'none' })
+        return
       }
+      const currentRole = selected[0]
+      uni.showLoading({ title: '提交中', mask: true })
+      chooseIdentity(selected, currentRole)
+        .then((data) => {
+          uni.hideLoading()
+          setUser(data.user)
+          setIdentities(data.identities)
+          if (currentRole === 'parent') {
+            uni.navigateTo({ url: '/pages/login/children/index' })
+          } else {
+            uni.reLaunch({ url: HOME_PAGES[currentRole] })
+          }
+        })
+        .catch(() => uni.hideLoading())
     }
   }
 }

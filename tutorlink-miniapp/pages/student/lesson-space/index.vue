@@ -11,14 +11,14 @@
             <tl-icon name="book" :size="44" color="#2B4ACB" />
           </view>
           <view class="flex-1" style="margin-left:22rpx;">
-            <view class="t-title" style="font-size:32rpx;">初中数学一对一</view>
-            <view class="t-sub" style="margin-top:8rpx;">李老师 · 今天 19:00~20:30</view>
+            <view class="t-title" style="font-size:32rpx;">{{ info.course }}</view>
+            <view class="t-sub" style="margin-top:8rpx;">{{ info.teacher }} · {{ info.classTime }}</view>
           </view>
         </view>
         <view class="divider"></view>
         <view class="ls__row">
           <text class="ls__label">课程状态</text>
-          <text class="tag tag-green">即将开始</text>
+          <text class="tag tag-green">{{ state === 'ongoing' ? '进行中' : '即将开始' }}</text>
         </view>
         <view class="ls__row">
           <text class="ls__label">距离开始</text>
@@ -33,18 +33,18 @@
             <tl-icon name="video" :size="36" color="#2B4ACB" />
           </view>
           <view style="margin-left:20rpx;">
-            <view class="t-title" style="font-size:30rpx;">腾讯会议</view>
+            <view class="t-title" style="font-size:30rpx;">{{ info.method }}</view>
             <view class="t-sub" style="margin-top:6rpx;">授课方式 · 线上1对1</view>
           </view>
         </view>
         <view class="ls__meet-info">
           <view class="ls__row">
             <text class="ls__label">会议号</text>
-            <text class="ls__value">826 3391 5027</text>
+            <text class="ls__value">{{ info.meetingId }}</text>
           </view>
           <view class="ls__row">
             <text class="ls__label">密码</text>
-            <text class="ls__value">193728</text>
+            <text class="ls__value">{{ info.password }}</text>
           </view>
         </view>
         <view class="ls__meet-btns">
@@ -101,7 +101,7 @@
           <tl-icon name="check" :size="56" color="#ffffff" />
         </view>
         <view class="ls__done-title">课程已完成</view>
-        <view class="t-sub" style="margin-top:10rpx;">初中数学一对一 · 今天 19:00~20:30</view>
+        <view class="t-sub" style="margin-top:10rpx;">{{ info.course }} · {{ info.classTime }}</view>
       </view>
 
       <!-- 课堂记录 -->
@@ -109,29 +109,29 @@
         <view class="t-title">课堂记录</view>
         <view class="ls__row">
           <text class="ls__label">老师</text>
-          <text class="ls__value">李老师</text>
+          <text class="ls__value">{{ info.teacher }}</text>
         </view>
         <view class="ls__row">
           <text class="ls__label">授课时长</text>
           <text class="ls__value">90分钟</text>
         </view>
-        <view class="ls__row">
+        <view class="ls__row" v-if="record.content">
           <text class="ls__label">本节内容</text>
-          <text class="ls__value">一次函数</text>
+          <text class="ls__value">{{ record.content }}</text>
         </view>
       </view>
 
       <!-- 老师点评 -->
-      <view class="card">
+      <view class="card" v-if="review.mastered || review.weak">
         <view class="t-title">老师点评</view>
         <view class="ls__review">
-          <view class="ls__review-row">
+          <view class="ls__review-row" v-if="review.mastered">
             <tl-icon name="check-circle" :size="30" color="#22A06B" />
-            <text class="ls__review-text">今天掌握了：一次函数</text>
+            <text class="ls__review-text">今天掌握了：{{ review.mastered }}</text>
           </view>
-          <view class="ls__review-row">
+          <view class="ls__review-row" v-if="review.weak">
             <tl-icon name="info" :size="30" color="#F2622B" />
-            <text class="ls__review-text">需要加强：应用题</text>
+            <text class="ls__review-text">需要加强：{{ review.weak }}</text>
           </view>
         </view>
       </view>
@@ -163,6 +163,8 @@
 </template>
 
 <script>
+import { fetchLessonSpace, rateLessonSpace } from '@/api/student.js'
+
 export default {
   data() {
     return {
@@ -171,10 +173,10 @@ export default {
       rating: 5,
       timer: null,
       remain: 18 * 60 + 35,
-      files: [
-        { name: '函数讲义.pdf', size: '2.4MB' },
-        { name: '课堂练习.doc', size: '860KB' }
-      ],
+      info: {},
+      record: {},
+      review: {},
+      files: [],
       checklist: ['带草稿纸', '打开摄像头', '网络正常'],
       entries: [
         { icon: 'file-text', name: '课堂资料' },
@@ -184,27 +186,37 @@ export default {
     }
   },
   onLoad(options) {
-    if (options && options.state) {
-      this.state = options.state
-    }
-    if (this.state !== 'finished') {
-      this.timer = setInterval(() => {
-        if (this.remain > 0) {
-          this.remain--
-          const m = Math.floor(this.remain / 60)
-          const s = this.remain % 60
-          this.countdown = '00:' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
-        }
-      }, 1000)
-    }
+    this.loadData(options && options.lessonNo)
   },
   onUnload() {
     if (this.timer) clearInterval(this.timer)
   },
   methods: {
+    async loadData(lessonNo) {
+      try {
+        const data = await fetchLessonSpace(lessonNo)
+        this.info = data
+        this.state = data.state
+        this.record = data.record || {}
+        this.review = data.review || {}
+        this.files = data.files || []
+        if (this.state !== 'finished' && !this.timer) {
+          this.timer = setInterval(() => {
+            if (this.remain > 0) {
+              this.remain--
+              const m = Math.floor(this.remain / 60)
+              const s = this.remain % 60
+              this.countdown = '00:' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0')
+            }
+          }, 1000)
+        }
+      } catch (e) {
+        // 未登录等异常由请求层统一处理
+      }
+    },
     copyMeeting() {
       uni.setClipboardData({
-        data: '82633915027',
+        data: String(this.info.meetingId || '').replace(/\s/g, ''),
         success() {
           uni.showToast({ title: '会议号已复制', icon: 'none' })
         }
@@ -218,13 +230,22 @@ export default {
     },
     onEntry(e) {
       if (e.url) {
-        uni.navigateTo({ url: e.url })
+        let url = e.url
+        if (url.indexOf('homework') > -1 && this.info.lessonNo) {
+          url += '?lessonNo=' + this.info.lessonNo
+        }
+        uni.navigateTo({ url })
       } else {
         uni.showToast({ title: '查看课堂资料', icon: 'none' })
       }
     },
-    submitRate() {
-      uni.showToast({ title: '评价已提交', icon: 'success' })
+    async submitRate() {
+      try {
+        await rateLessonSpace(this.info.lessonNo, { rating: this.rating })
+        uni.showToast({ title: '评价已提交', icon: 'success' })
+      } catch (e) {
+        // 异常由请求层统一提示
+      }
     }
   }
 }

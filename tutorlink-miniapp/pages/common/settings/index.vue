@@ -38,6 +38,8 @@
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { logout } from '@/api/auth.js'
+import { clearAuth } from '@/utils/request.js'
 
 export default {
   data() {
@@ -78,7 +80,12 @@ export default {
         content: '确定退出登录吗？',
         success: (res) => {
           if (res.confirm) {
-            uni.reLaunch({ url: '/pages/index/index' })
+            logout()
+              .catch(() => {})
+              .finally(() => {
+                clearAuth()
+                uni.reLaunch({ url: '/pages/index/index' })
+              })
           }
         }
       })

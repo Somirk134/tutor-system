@@ -9,17 +9,17 @@
           <tl-icon name="blackboard" :size="42" color="#2B4ACB" />
         </view>
         <view class="flex-1" style="margin-left:22rpx;">
-          <view class="t-title" style="font-size:32rpx;">初中数学一对一</view>
-          <view class="t-sub" style="margin-top:8rpx;">今天 19:00~20:30 · 90分钟</view>
+          <view class="t-title" style="font-size:32rpx;">{{ info.course }}</view>
+          <view class="t-sub" style="margin-top:8rpx;">{{ info.time }}</view>
         </view>
-        <text class="tag tag-blue">待开始</text>
+        <text class="tag tag-blue">{{ info.status }}</text>
       </view>
       <view class="divider"></view>
       <view class="lp__student">
-        <tl-avatar name="张三" :size="72" />
+        <tl-avatar :name="info.student.name" :size="72" />
         <view class="flex-1" style="margin-left:20rpx;">
-          <view class="lp__student-name">张三</view>
-          <view class="t-sub" style="margin-top:4rpx;">初二 · 本节：一次函数</view>
+          <view class="lp__student-name">{{ info.student.name }}</view>
+          <view class="t-sub" style="margin-top:4rpx;">{{ info.student.grade }} · {{ info.student.topic }}</view>
         </view>
         <view class="lp__chat" @click="contact">
           <tl-icon name="chat" :size="30" color="#2B4ACB" />
@@ -42,7 +42,7 @@
         <view class="lp__row">
           <text class="lp__label">会议号</text>
           <view class="flex">
-            <text class="lp__value">826 3391 5027</text>
+            <text class="lp__value">{{ info.meetingId }}</text>
             <view class="lp__copy" @click="copyMeeting">
               <tl-icon name="copy" :size="26" color="#2B4ACB" />
             </view>
@@ -50,7 +50,7 @@
         </view>
         <view class="lp__row">
           <text class="lp__label">密码</text>
-          <text class="lp__value">193728</text>
+          <text class="lp__value">{{ info.password }}</text>
         </view>
       </view>
     </view>
@@ -81,23 +81,42 @@
       <view class="btn-primary" @click="openMeeting">
         <text>开始授课（打开腾讯会议）</text>
       </view>
-      <view class="lp__record-btn" @click="go('/pages/teacher/lesson-record/index')">课程结束，填写课堂记录</view>
+      <view class="lp__record-btn" @click="go('/pages/teacher/lesson-record/index?lessonNo=' + info.lessonNo)">课程结束，填写课堂记录</view>
     </view>
   </view>
 </template>
 
 <script>
+import { fetchLessonPrepare } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
-      files: [
-        { name: '函数讲义.pdf', type: '讲义', size: '2.4MB' },
-        { name: '课堂练习.doc', type: '练习', size: '860KB' },
-        { name: '一次函数图像.pptx', type: 'PPT', size: '5.1MB' }
-      ]
+      info: {
+        lessonNo: '',
+        course: '',
+        time: '',
+        status: '待开始',
+        meetingId: '',
+        password: '',
+        student: { name: '', grade: '', topic: '' }
+      },
+      files: []
     }
   },
+  onLoad(options) {
+    this.loadData(options.lessonNo)
+  },
   methods: {
+    async loadData(lessonNo) {
+      try {
+        const data = await fetchLessonPrepare(lessonNo)
+        this.info = data
+        this.files = data.files || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
     go(url) {
       uni.navigateTo({ url })
     },
@@ -106,7 +125,7 @@ export default {
     },
     copyMeeting() {
       uni.setClipboardData({
-        data: '82633915027',
+        data: (this.info.meetingId || '').replace(/\s/g, ''),
         success() {
           uni.showToast({ title: '会议号已复制', icon: 'none' })
         }

@@ -14,11 +14,11 @@
     <view class="card stat">
       <view class="stat__item">
         <text class="t-sub">学生总数</text>
-        <text class="stat__num">128</text>
+        <text class="stat__num">{{ total }}</text>
       </view>
       <view class="stat__item">
         <text class="t-sub">本月新增</text>
-        <text class="stat__num" style="color:#E5484D;">12</text>
+        <text class="stat__num" style="color:#E5484D;">{{ monthNew }}</text>
       </view>
     </view>
 
@@ -29,7 +29,7 @@
         v-for="(t, i) in tabs"
         :key="i"
         :class="{ active: current === i }"
-        @click="current = i"
+        @click="onTab(i)"
       >{{ t }}</view>
     </view>
 
@@ -56,19 +56,35 @@
 </template>
 
 <script>
+import { fetchTeacherStudents } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
-      current: 1,
+      current: 0,
       tabs: ['全部学生', '正在辅导', '已完成'],
-      students: [
-        { name: '张同学', grade: '高一', subject: '数学', last: '05-23', status: '辅导中', cls: 'tag-green' },
-        { name: '李同学', grade: '初二', subject: '数学', last: '05-23', status: '辅导中', cls: 'tag-green' },
-        { name: '王同学', grade: '高三', subject: '数学', last: '05-22', status: '辅导中', cls: 'tag-green' },
-        { name: '陈同学', grade: '初三', subject: '数学', last: '05-21', status: '辅导中', cls: 'tag-green' },
-        { name: '陈同学', grade: '高二', subject: '数学', last: '05-21', status: '辅导中', cls: 'tag-green' },
-        { name: '刘同学', grade: '高一', subject: '数学', last: '05-21', status: '已完成', cls: 'tag-gray' }
-      ]
+      total: 0,
+      monthNew: 0,
+      students: []
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
+  methods: {
+    async loadData() {
+      try {
+        const data = await fetchTeacherStudents(this.tabs[this.current])
+        this.total = data.total || 0
+        this.monthNew = data.monthNew || 0
+        this.students = data.list || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
+    onTab(i) {
+      this.current = i
+      this.loadData()
     }
   }
 }

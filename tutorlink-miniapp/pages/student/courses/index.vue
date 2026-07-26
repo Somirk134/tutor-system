@@ -9,7 +9,7 @@
         v-for="(t, i) in tabs"
         :key="i"
         :class="{ active: current === i }"
-        @click="current = i"
+        @click="onTab(i)"
       >{{ t }}</view>
     </view>
 
@@ -31,7 +31,7 @@
       </view>
       <view class="flex-between course__foot">
         <text class="t-sub">{{ c.place }}</text>
-        <view class="course__btn" :class="{ gray: c.done }" @click="go(c.url)">{{ c.action }}</view>
+        <view class="course__btn" :class="{ gray: c.done }" @click="go('/pages/student/lesson-space/index?lessonNo=' + c.lessonNo)">{{ c.action }}</view>
       </view>
     </view>
 
@@ -40,50 +40,31 @@
 </template>
 
 <script>
+import { fetchMyCourses } from '@/api/student.js'
+
 export default {
   data() {
     return {
       tabs: ['全部', '待上课', '上课中', '已完成', '已取消'],
       current: 0,
-      courses: [
-        {
-          name: '高中数学一对一辅导',
-          teacher: '王老师',
-          subject: '数学',
-          time: '今天 14:00-15:00',
-          place: '线上授课',
-          status: '待上课',
-          statusColor: '#2B4ACB',
-          action: '进入课程',
-          url: '/pages/student/lesson-space/index'
-        },
-        {
-          name: '初中英语一对一辅导',
-          teacher: '李老师',
-          subject: '英语',
-          time: '5月24日 16:00-17:00',
-          place: '线上授课',
-          status: '上课中',
-          statusColor: '#1DB380',
-          action: '继续上课',
-          url: '/pages/student/lesson-space/index'
-        },
-        {
-          name: '高考物理冲刺班',
-          teacher: '张老师',
-          subject: '物理',
-          time: '5月18日 10:00-11:00',
-          place: '线下 · 海淀校区',
-          status: '已完成',
-          statusColor: '#8A94A6',
-          action: '查看记录',
-          url: '/pages/student/lesson-space/index?state=finished',
-          done: true
-        }
-      ]
+      courses: []
     }
   },
+  onShow() {
+    this.loadCourses()
+  },
   methods: {
+    onTab(i) {
+      this.current = i
+      this.loadCourses()
+    },
+    async loadCourses() {
+      try {
+        this.courses = await fetchMyCourses(this.tabs[this.current])
+      } catch (e) {
+        this.courses = []
+      }
+    },
     go(url) {
       if (url) uni.navigateTo({ url })
     }

@@ -9,7 +9,7 @@
         v-for="(t, i) in tabs"
         :key="i"
         :class="{ active: current === i }"
-        @click="current = i"
+        @click="onTab(i)"
       >{{ t }}</view>
     </view>
 
@@ -35,6 +35,7 @@
           v-for="(a, j) in o.actions"
           :key="j"
           :class="{ 'order__btn--primary': a.primary }"
+          @click="onAction(o, a)"
         >{{ a.text }}</view>
       </view>
     </view>
@@ -44,49 +45,47 @@
 </template>
 
 <script>
+import { fetchTeacherOrders, confirmTeacherOrder, rejectTeacherOrder } from '@/api/teacher.js'
+
 export default {
   data() {
     return {
       current: 0,
       tabs: ['全部', '待确认', '进行中', '已完成', '已取消'],
-      orders: [
-        {
-          student: '张同学',
-          course: '高一数学一对一辅导',
-          time: '预约时间：05-24 19:00-20:30',
-          amount: '',
-          status: '待确认',
-          color: '#F2622B',
-          actions: [{ text: '拒绝' }, { text: '确认', primary: true }]
-        },
-        {
-          student: '李同学',
-          course: '初中数学同步提高班',
-          time: '05-24 15:00 · 2小时后开课提醒',
-          amount: 160,
-          status: '进行中',
-          color: '#22A06B',
-          actions: [{ text: '进入教室', primary: true }]
-        },
-        {
-          student: '王同学',
-          course: '高考数学冲刺班',
-          time: '已完成 · 05-22 19:00',
-          amount: '',
-          status: '已完成',
-          color: '#8A94A6',
-          actions: [{ text: '评价学生' }]
-        },
-        {
-          student: '赵同学',
-          course: '初中奥数培优',
-          time: '订单取消 · 05-20 18:00',
-          amount: 160,
-          status: '已取消',
-          color: '#E5484D',
-          actions: [{ text: '联系学生' }]
+      orders: []
+    }
+  },
+  onShow() {
+    this.loadData()
+  },
+  methods: {
+    async loadData() {
+      try {
+        this.orders = await fetchTeacherOrders(this.tabs[this.current]) || []
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
+    onTab(i) {
+      this.current = i
+      this.loadData()
+    },
+    async onAction(o, a) {
+      try {
+        if (a.text === '确认') {
+          await confirmTeacherOrder(o.id)
+          uni.showToast({ title: '已确认', icon: 'success' })
+          this.loadData()
+        } else if (a.text === '拒绝') {
+          await rejectTeacherOrder(o.id)
+          uni.showToast({ title: '已拒绝', icon: 'none' })
+          this.loadData()
+        } else {
+          uni.showToast({ title: '功能演示', icon: 'none' })
         }
-      ]
+      } catch (e) {
+        // 请求层已统一提示
+      }
     }
   }
 }

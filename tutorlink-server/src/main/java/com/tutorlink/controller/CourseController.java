@@ -25,7 +25,7 @@ import java.util.Map;
  * 课程管理：课程 / 课程审核 / 课程分类
  */
 @RestController
-@RequestMapping("/courses")
+@RequestMapping("/admin/courses")
 @SaCheckPermission("course")
 public class CourseController {
 
