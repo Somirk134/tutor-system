@@ -75,7 +75,11 @@
           <view class="lesson__name">{{ l.student }}</view>
           <view class="t-sub" style="margin-top:6rpx;">{{ l.course }}</view>
         </view>
-        <text class="tag" :class="l.done ? 'tag-gray' : 'tag-blue'">{{ l.done ? '已完成' : '待上课' }}</text>
+        <view
+          class="lesson__action"
+          :class="{ done: l.done }"
+          @click="go(l.done ? '/pages/teacher/lesson-record/index' : '/pages/teacher/lesson-prepare/index')"
+        >{{ l.done ? '课堂记录' : '开始授课' }}</view>
       </view>
     </view>
 
@@ -90,6 +94,8 @@
 </template>
 
 <script>
+import { getStatusBarHeight } from '@/utils/system.js'
+
 export default {
   data() {
     return {
@@ -101,13 +107,14 @@ export default {
         { icon: 'wallet', label: '收入管理', url: '/pages/teacher/income/index' }
       ],
       lessons: [
+        { start: '17:00', end: '18:30', student: '王小虎', course: '高中英语 · 1对1', done: true },
         { start: '19:00', end: '20:30', student: '张小明', course: '高二数学 · 1对1', done: false },
         { start: '20:30', end: '21:30', student: '李小美', course: '初一英语 · 1对1', done: false }
       ]
     }
   },
   created() {
-    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.statusBarHeight = getStatusBarHeight()
   },
   methods: {
     go(url) {
@@ -280,6 +287,18 @@ export default {
   font-size: 29rpx;
   font-weight: 600;
   color: #1F2A44;
+}
+.lesson__action {
+  background: #2B4ACB;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 600;
+  padding: 12rpx 28rpx;
+  border-radius: 28rpx;
+}
+.lesson__action.done {
+  background: #F5F7FB;
+  color: #8A94A6;
 }
 
 .publish {

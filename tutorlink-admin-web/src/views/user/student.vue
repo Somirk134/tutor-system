@@ -12,7 +12,7 @@
         <el-option label="正常" value="正常" />
         <el-option label="禁用" value="禁用" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
     </div>
 
@@ -20,9 +20,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">学生列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 名学生</span>
+        <span class="total-tip">共 {{ total }} 名学生</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column label="头像" width="70">
           <template #default="{ row }">
             <el-avatar :size="36" :style="{ background: '#3b6ef5' }">{{ row.nickname.charAt(0) }}</el-avatar>
@@ -54,7 +54,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -140,63 +147,91 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { students } from '@/mock/users'
+import { userApi } from '@/api'
 
-const list = ref(students.map((s) => ({ ...s })))
+type StudentRow = Record<string, any>
+
+const list = ref<StudentRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const gradeFilter = ref('')
 const statusFilter = ref('')
 
 const gradeOptions = ['一年级', '三年级', '四年级', '五年级', '初一', '初二', '初三', '高一', '高二', '高三']
 
-const filteredList = computed(() =>
-  list.value.filter((s) => {
-    const kw = keyword.value.trim()
-    if (kw && !s.nickname.includes(kw) && !s.phone.includes(kw)) return false
-    if (gradeFilter.value && s.grade !== gradeFilter.value) return false
-    if (statusFilter.value && s.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await userApi.students({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      grade: gradeFilter.value || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   gradeFilter.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 // 详情
 const detailVisible = ref(false)
-const current = ref<(typeof students)[number] | null>(null)
-const openDetail = (row: (typeof students)[number]) => {
+const current = ref<StudentRow | null>(null)
+const openDetail = (row: StudentRow) => {
   current.value = row
   detailVisible.value = true
 }
 
 // 编辑
 const editVisible = ref(false)
-const editForm = ref<(typeof students)[number] | null>(null)
-const onEdit = (row: (typeof students)[number]) => {
+const editForm = ref<StudentRow | null>(null)
+const onEdit = (row: StudentRow) => {
   editForm.value = { ...row }
   editVisible.value = true
 }
-const saveEdit = () => {
+const saveEdit = async () => {
   if (editForm.value) {
-    const idx = list.value.findIndex((s) => s.id === editForm.value!.id)
-    if (idx > -1) list.value[idx] = { ...editForm.value }
+    await userApi.updateStudent(editForm.value.id, editForm.value)
+    await loadData()
   }
   editVisible.value = false
   ElMessage.success('保存成功')
 }
 
 // 禁用/启用
-const toggleStatus = (row: (typeof students)[number]) => {
-  row.status = row.status === '正常' ? '禁用' : '正常'
-  ElMessage.success(`已${row.status === '正常' ? '启用' : '禁用'}该学生账号`)
+const toggleStatus = async (row: StudentRow) => {
+  const next = row.status === '正常' ? '禁用' : '正常'
+  await userApi.studentStatus(row.id, next)
+  row.status = next
+  ElMessage.success(`已${next === '正常' ? '启用' : '禁用'}该学生账号`)
 }
 </script>
 

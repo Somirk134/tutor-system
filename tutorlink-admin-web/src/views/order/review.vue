@@ -12,7 +12,7 @@
         <el-option label="正常" value="正常" />
         <el-option label="已标记" value="已标记" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
     </div>
 
@@ -20,9 +20,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">评价列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 条评价</span>
+        <span class="total-tip">共 {{ total }} 条评价</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column label="评价用户" min-width="110">
           <template #default="{ row }">
             {{ row.user }}
@@ -56,7 +56,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -86,45 +93,72 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { reviews } from '@/mock/orders'
+import { orderApi } from '@/api'
 
-const list = ref(reviews.map((r) => ({ ...r })))
+type ReviewRow = Record<string, any>
+
+const list = ref<ReviewRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const ratingFilter = ref<number | ''>('')
 const statusFilter = ref('')
 
-const filteredList = computed(() =>
-  list.value.filter((r) => {
-    const kw = keyword.value.trim()
-    if (kw && !r.user.includes(kw) && !r.teacher.includes(kw) && !r.course.includes(kw)) return false
-    if (ratingFilter.value !== '' && r.rating !== ratingFilter.value) return false
-    if (statusFilter.value && r.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await orderApi.reviews({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      rating: ratingFilter.value === '' ? undefined : ratingFilter.value,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   ratingFilter.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 // 详情
 const detailVisible = ref(false)
-const current = ref<(typeof reviews)[number] | null>(null)
-const openDetail = (row: (typeof reviews)[number]) => {
+const current = ref<ReviewRow | null>(null)
+const openDetail = (row: ReviewRow) => {
   current.value = row
   detailVisible.value = true
 }
 
 // 标记不当评价
-const markReview = (row: (typeof reviews)[number]) => {
+const markReview = (row: ReviewRow) => {
   ElMessageBox.confirm('确定将该评价标记为不当内容吗？', '标记确认', { type: 'warning' })
-    .then(() => {
+    .then(async () => {
+      await orderApi.reviewStatus(row.id, '已标记')
       row.status = '已标记'
       ElMessage.success('已标记该评价')
     })
@@ -132,10 +166,11 @@ const markReview = (row: (typeof reviews)[number]) => {
 }
 
 // 删除不当评价
-const onDelete = (row: (typeof reviews)[number]) => {
+const onDelete = (row: ReviewRow) => {
   ElMessageBox.confirm('确定删除该不当评价吗？删除后不可恢复。', '删除确认', { type: 'warning' })
-    .then(() => {
-      list.value = list.value.filter((r) => r.id !== row.id)
+    .then(async () => {
+      await orderApi.deleteReview(row.id)
+      await loadData()
       ElMessage.success('删除成功')
     })
     .catch(() => {})

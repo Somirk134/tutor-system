@@ -92,7 +92,7 @@
       }
     },
     {
-      "path": "pages/parent/course-learning/index",
+      "path": "pages/parent/lesson-monitor/index",
       "style": {
         "navigationStyle": "custom"
       }
@@ -189,6 +189,18 @@
       }
     },
     {
+      "path": "pages/teacher/lesson-prepare/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/teacher/lesson-record/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/teacher/profile/index",
       "style": {
         "navigationStyle": "custom"
@@ -251,6 +263,18 @@
     },
     {
       "path": "pages/student/practice/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/student/lesson-space/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/student/homework/index",
       "style": {
         "navigationStyle": "custom"
       }

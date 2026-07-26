@@ -9,7 +9,7 @@
         <el-option v-for="s in orderStatusOptions.filter((o) => o !== '全部')" :key="s" :label="s" :value="s" />
       </el-select>
       <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" class="filter-date" />
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
     </div>
 
@@ -17,9 +17,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">订单列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 笔订单</span>
+        <span class="total-tip">共 {{ total }} 笔订单</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="orderNo" label="订单号" min-width="150" />
         <el-table-column prop="student" label="学生" min-width="90" />
         <el-table-column prop="teacher" label="教师" min-width="90" />
@@ -45,7 +45,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -94,30 +101,57 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { orders, orderStatusOptions, orderTagMap } from '@/mock/orders'
+import { orderStatusOptions, orderTagMap } from '@/mock/orders'
+import { orderApi } from '@/api'
 
-const list = ref(orders.map((o) => ({ ...o })))
+type OrderRow = Record<string, any>
+
+const list = ref<OrderRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const statusFilter = ref('')
 const dateRange = ref<[Date, Date] | null>(null)
 
-const filteredList = computed(() =>
-  list.value.filter((o) => {
-    const kw = keyword.value.trim()
-    if (kw && !o.orderNo.includes(kw) && !o.student.includes(kw) && !o.teacher.includes(kw)) return false
-    if (statusFilter.value && o.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await orderApi.list({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   statusFilter.value = ''
   dateRange.value = null
+  onSearch()
 }
 
 const tagStyle = (status: string) => {
@@ -127,16 +161,17 @@ const tagStyle = (status: string) => {
 
 // 详情
 const detailVisible = ref(false)
-const current = ref<(typeof orders)[number] | null>(null)
-const openDetail = (row: (typeof orders)[number]) => {
+const current = ref<OrderRow | null>(null)
+const openDetail = (row: OrderRow) => {
   current.value = row
   detailVisible.value = true
 }
 
 // 取消订单
-const cancelOrder = (row: (typeof orders)[number]) => {
+const cancelOrder = (row: OrderRow) => {
   ElMessageBox.confirm(`确定取消订单「${row.orderNo}」吗？`, '取消确认', { type: 'warning' })
-    .then(() => {
+    .then(async () => {
+      await orderApi.cancel(row.id)
       row.status = '已取消'
       ElMessage.success('订单已取消')
     })

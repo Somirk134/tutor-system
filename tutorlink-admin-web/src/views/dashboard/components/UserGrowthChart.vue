@@ -3,22 +3,32 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import * as echarts from 'echarts'
-import { userGrowth } from '@/mock/dashboard'
+
+interface GrowthData {
+  dates: string[]
+  student: number[]
+  parent: number[]
+  teacher: number[]
+}
+
+const props = defineProps<{ data?: GrowthData | null }>()
 
 const chartRef = ref<HTMLDivElement>()
 let chart: echarts.ECharts | null = null
 
-const series = [
-  { name: '学生', data: userGrowth.student, color: '#3b6ef5' },
-  { name: '家长', data: userGrowth.parent, color: '#f59a23' },
-  { name: '教师', data: userGrowth.teacher, color: '#16b777' }
-]
-
 const render = () => {
   if (!chartRef.value) return
-  chart = echarts.init(chartRef.value)
+  const userGrowth = props.data || { dates: [], student: [], parent: [], teacher: [] }
+  const series = [
+    { name: '学生', data: userGrowth.student, color: '#3b6ef5' },
+    { name: '家长', data: userGrowth.parent, color: '#f59a23' },
+    { name: '教师', data: userGrowth.teacher, color: '#16b777' }
+  ]
+  if (!chart) {
+    chart = echarts.init(chartRef.value)
+  }
   chart.setOption({
     tooltip: { trigger: 'axis' },
     legend: {
@@ -62,6 +72,8 @@ const render = () => {
 }
 
 const resize = () => chart?.resize()
+
+watch(() => props.data, () => render(), { deep: true })
 
 onMounted(() => {
   render()

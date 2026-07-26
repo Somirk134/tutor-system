@@ -46,7 +46,7 @@ export default {
         { icon: 'chat', label: '互动消息', bg: '#EAF0FF', color: '#2B4ACB', count: 1 }
       ],
       messages: [
-        { icon: 'book', bg: '#EAF0FF', color: '#2B4ACB', title: '课程提醒', desc: '您有一节课程即将开始', time: '18:30' },
+        { icon: 'book', bg: '#EAF0FF', color: '#2B4ACB', title: '课程提醒', desc: '距开课还有30分钟，请提醒孩子准备上课', time: '18:30' },
         { icon: 'list', bg: '#EAF0FF', color: '#2B4ACB', title: '作业提醒', desc: '李老师布置了新的作业', time: '昨天' },
         { icon: 'horn', bg: '#EAF0FF', color: '#2B4ACB', title: '系统通知', desc: '您的订单已支付成功', time: '05-20' },
         { icon: 'chat', bg: '#EAF0FF', color: '#2B4ACB', title: '互动消息', desc: '李老师回复了您的问题', time: '05-18' },

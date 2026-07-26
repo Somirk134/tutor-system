@@ -13,11 +13,11 @@
               <el-option label="待审核" value="待审核" />
               <el-option label="已拒绝" value="已拒绝" />
             </el-select>
-            <el-button type="primary" :icon="Search">查询</el-button>
+            <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
             <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
           </div>
 
-          <el-table :data="filteredTeachers" style="width: 100%">
+          <el-table v-loading="loading" :data="teacherList" style="width: 100%">
             <el-table-column label="头像" width="70">
               <template #default="{ row }">
                 <el-avatar :size="36" :style="{ background: '#8b5cf6' }">{{ row.name.charAt(0) }}</el-avatar>
@@ -51,7 +51,14 @@
             </el-table-column>
           </el-table>
           <div class="pager-wrap">
-            <el-pagination background layout="total, prev, pager, next" :total="filteredTeachers.length" :page-size="10" />
+            <el-pagination
+              background
+              layout="total, prev, pager, next"
+              :total="total"
+              :page-size="pageSize"
+              :current-page="page"
+              @current-change="onPageChange"
+            />
           </div>
         </el-tab-pane>
 
@@ -188,33 +195,67 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { teachers, teacherAudits } from '@/mock/users'
+import { userApi } from '@/api'
+
+type AnyRow = Record<string, any>
 
 const activeTab = ref('list')
 const keyword = ref('')
 const certFilter = ref('')
 
-const teacherList = ref(teachers.map((t) => ({ ...t })))
-const audits = ref(teacherAudits.map((a) => ({ ...a })))
+const teacherList = ref<AnyRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
+const audits = ref<AnyRow[]>([])
 
-const filteredTeachers = computed(() =>
-  teacherList.value.filter((t) => {
-    const kw = keyword.value.trim()
-    if (kw && !t.name.includes(kw) && !t.school.includes(kw)) return false
-    if (certFilter.value && t.certStatus !== certFilter.value) return false
-    return true
-  })
-)
+const loadTeachers = async () => {
+  loading.value = true
+  try {
+    const data = await userApi.teachers({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      certStatus: certFilter.value || undefined
+    })
+    teacherList.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadAudits = async () => {
+  const data = await userApi.teacherAudits({ page: 1, pageSize: 100 })
+  audits.value = data.list
+}
+
+onMounted(() => {
+  loadTeachers()
+  loadAudits()
+})
+
+const onSearch = () => {
+  page.value = 1
+  loadTeachers()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadTeachers()
+}
 
 const pendingCount = computed(() => audits.value.filter((a) => a.status === '待审核').length)
 
 const resetFilter = () => {
   keyword.value = ''
   certFilter.value = ''
+  onSearch()
 }
 
 const certTagType = (status: string) => {
@@ -225,27 +266,34 @@ const certTagType = (status: string) => {
 
 // 教师详情
 const detailVisible = ref(false)
-const current = ref<(typeof teachers)[number] | null>(null)
-const openDetail = (row: (typeof teachers)[number]) => {
+const current = ref<AnyRow | null>(null)
+const openDetail = (row: AnyRow) => {
   current.value = row
   detailVisible.value = true
 }
 
 // 认证审核
 const auditVisible = ref(false)
-const currentAudit = ref<(typeof teacherAudits)[number] | null>(null)
-const openAudit = (row: (typeof teacherAudits)[number]) => {
+const currentAudit = ref<AnyRow | null>(null)
+const openAudit = (row: AnyRow) => {
   currentAudit.value = row
   auditVisible.value = true
 }
-const auditAction = (result: string) => {
+const auditAction = async (result: string) => {
   if (currentAudit.value) {
+    const id = currentAudit.value.id
     if (result === '要求补充资料') {
+      await userApi.supplementTeacherAudit(id)
       ElMessage.warning(`已通知 ${currentAudit.value.name} 补充认证资料`)
     } else {
-      currentAudit.value.status = result
+      if (result === '已通过') {
+        await userApi.approveTeacherAudit(id)
+      } else {
+        await userApi.rejectTeacherAudit(id)
+      }
       ElMessage.success(`审核完成：${result}`)
     }
+    await Promise.all([loadAudits(), loadTeachers()])
   }
   auditVisible.value = false
 }

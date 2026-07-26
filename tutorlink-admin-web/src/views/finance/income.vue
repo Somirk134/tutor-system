@@ -43,7 +43,11 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import PageHeader from '@/components/PageHeader.vue'
-import { incomeCards, incomeTrend, incomeSource } from '@/mock/finance'
+import { financeApi } from '@/api'
+
+const incomeCards = ref<any[]>([])
+let incomeTrend: { months: string[]; platform: number[]; teacher: number[] } = { months: [], platform: [], teacher: [] }
+let incomeSource: { name: string; value: number; color: string }[] = []
 
 const trendChartRef = ref<HTMLElement>()
 const sourceChartRef = ref<HTMLElement>()
@@ -111,7 +115,11 @@ const handleResize = () => {
   sourceChart?.resize()
 }
 
-onMounted(() => {
+onMounted(async () => {
+  const data = await financeApi.incomeOverview()
+  incomeCards.value = data.incomeCards || []
+  incomeTrend = data.incomeTrend || incomeTrend
+  incomeSource = data.incomeSource || []
   initCharts()
   window.addEventListener('resize', handleResize)
 })

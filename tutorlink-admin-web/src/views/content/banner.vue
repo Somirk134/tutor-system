@@ -8,7 +8,7 @@
         <el-button type="primary" :icon="Plus" @click="onAdd">新增轮播图</el-button>
       </div>
 
-      <el-table :data="list" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column label="图片" width="120">
           <template #default="{ row }">
             <div class="banner-thumb">
@@ -76,17 +76,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Picture, Upload } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { banners } from '@/mock/content'
+import { contentApi } from '@/api'
 
-type Banner = (typeof banners)[number]
+type Banner = Record<string, any>
 
-const list = ref(banners.map((b) => ({ ...b })))
+const list = ref<Banner[]>([])
+const loading = ref(false)
 
-let nextId = 100
+const loadData = async () => {
+  loading.value = true
+  try {
+    list.value = await contentApi.banners()
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增轮播图')
 const editTarget = ref<Banner | null>(null)
@@ -106,44 +117,46 @@ const onEdit = (row: Banner) => {
   dialogVisible.value = true
 }
 
-const save = () => {
+const fmtDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+const save = async () => {
   if (!form.value.title.trim()) {
     ElMessage.warning('请输入轮播图标题')
     return
   }
-  if (editTarget.value) {
-    Object.assign(editTarget.value, {
-      title: form.value.title,
-      linkType: form.value.linkType,
-      link: form.value.link,
-      sort: form.value.sort
-    })
-  } else {
-    list.value.push({
-      id: ++nextId,
-      title: form.value.title,
-      image: '新轮播图.jpg',
-      linkType: form.value.linkType,
-      link: form.value.link,
-      sort: form.value.sort,
-      status: '已上线',
-      startTime: '2024-05-23',
-      endTime: '2024-12-31'
-    })
+  const payload: Banner = {
+    title: form.value.title,
+    linkType: form.value.linkType,
+    link: form.value.link,
+    sort: form.value.sort
   }
+  if (form.value.range) {
+    payload.startTime = fmtDate(form.value.range[0])
+    payload.endTime = fmtDate(form.value.range[1])
+  }
+  if (editTarget.value) {
+    await contentApi.updateBanner(editTarget.value.id, payload)
+  } else {
+    payload.image = '新轮播图.jpg'
+    await contentApi.createBanner(payload)
+  }
+  await loadData()
   dialogVisible.value = false
   ElMessage.success('保存成功')
 }
 
-const toggleStatus = (row: Banner) => {
-  row.status = row.status === '已上线' ? '已下线' : '已上线'
-  ElMessage.success(`轮播图已${row.status === '已上线' ? '上线' : '下线'}`)
+const toggleStatus = async (row: Banner) => {
+  const next = row.status === '已上线' ? '已下线' : '已上线'
+  await contentApi.bannerStatus(row.id, next)
+  row.status = next
+  ElMessage.success(`轮播图已${next === '已上线' ? '上线' : '下线'}`)
 }
 
 const onDelete = (row: Banner) => {
   ElMessageBox.confirm(`确定删除轮播图「${row.title}」吗？`, '删除确认', { type: 'warning' })
-    .then(() => {
-      list.value = list.value.filter((b) => b.id !== row.id)
+    .then(async () => {
+      await contentApi.deleteBanner(row.id)
+      await loadData()
       ElMessage.success('删除成功')
     })
     .catch(() => {})

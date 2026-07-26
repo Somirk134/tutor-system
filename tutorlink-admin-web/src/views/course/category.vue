@@ -8,7 +8,7 @@
         <el-button type="primary" :icon="Plus" @click="onAdd()">新增分类</el-button>
       </div>
 
-      <el-table :data="tree" row-key="id" default-expand-all style="width: 100%">
+      <el-table v-loading="loading" :data="tree" row-key="id" default-expand-all style="width: 100%">
         <el-table-column prop="name" label="分类名称" min-width="180" />
         <el-table-column prop="sort" label="排序" width="80" align="center" />
         <el-table-column prop="courseCount" label="课程数量" width="110" align="center">
@@ -63,11 +63,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { categories } from '@/mock/courses'
+import { courseApi } from '@/api'
 
 interface CategoryNode {
   id: number
@@ -80,15 +80,24 @@ interface CategoryNode {
   children?: CategoryNode[]
 }
 
-// 构造带 parentId 的树
-const tree = ref<CategoryNode[]>(
-  categories.map((c) => ({
-    ...c,
-    children: c.children?.map((child) => ({ ...child, parentId: c.id, parentName: c.name }))
-  }))
-)
+const tree = ref<CategoryNode[]>([])
+const loading = ref(false)
 
-let nextId = 1000
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await courseApi.categories()
+    // 后端返回学段-科目两级树，补充 parentName 供弹窗展示
+    tree.value = (data as CategoryNode[]).map((c) => ({
+      ...c,
+      children: c.children?.map((child) => ({ ...child, parentId: c.id, parentName: c.name }))
+    }))
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
 
 const dialogVisible = ref(false)
 const dialogTitle = ref('新增分类')
@@ -112,40 +121,39 @@ const onEdit = (row: CategoryNode) => {
   dialogVisible.value = true
 }
 
-const save = () => {
+const save = async () => {
   if (!form.value.name.trim()) {
     ElMessage.warning('请输入分类名称')
     return
   }
-  if (editTarget.value) {
-    Object.assign(editTarget.value, { name: form.value.name, sort: form.value.sort, status: form.value.status })
-  } else {
-    const node: CategoryNode = { ...form.value, id: ++nextId }
-    if (form.value.parentId) {
-      const parent = tree.value.find((c) => c.id === form.value.parentId)
-      parent?.children?.push(node)
-    } else {
-      tree.value.push({ ...node, children: [] })
-    }
+  const payload = {
+    name: form.value.name,
+    sort: form.value.sort,
+    status: form.value.status,
+    parentId: form.value.parentId ?? 0
   }
+  if (editTarget.value) {
+    await courseApi.updateCategory(editTarget.value.id, payload)
+  } else {
+    await courseApi.createCategory(payload)
+  }
+  await loadData()
   dialogVisible.value = false
   ElMessage.success('保存成功')
 }
 
-const toggleStatus = (row: CategoryNode) => {
-  row.status = row.status === '启用' ? '停用' : '启用'
-  ElMessage.success(`已${row.status}该分类`)
+const toggleStatus = async (row: CategoryNode) => {
+  const next = row.status === '启用' ? '停用' : '启用'
+  await courseApi.updateCategory(row.id, { name: row.name, sort: row.sort, status: next, parentId: row.parentId ?? 0 })
+  row.status = next
+  ElMessage.success(`已${next}该分类`)
 }
 
 const onDelete = (row: CategoryNode) => {
   ElMessageBox.confirm(`确定删除分类「${row.name}」吗？`, '删除确认', { type: 'warning' })
-    .then(() => {
-      if (row.parentId) {
-        const parent = tree.value.find((c) => c.id === row.parentId)
-        if (parent?.children) parent.children = parent.children.filter((c) => c.id !== row.id)
-      } else {
-        tree.value = tree.value.filter((c) => c.id !== row.id)
-      }
+    .then(async () => {
+      await courseApi.deleteCategory(row.id)
+      await loadData()
       ElMessage.success('删除成功')
     })
     .catch(() => {})

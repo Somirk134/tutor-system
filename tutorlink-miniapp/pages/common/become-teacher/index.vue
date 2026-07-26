@@ -33,6 +33,8 @@
 </template>
 
 <script>
+import { getStatusBarHeight } from '@/utils/system.js'
+
 export default {
   data() {
     return {
@@ -45,8 +47,7 @@ export default {
     }
   },
   created() {
-    const info = uni.getSystemInfoSync()
-    this.statusBarHeight = info.statusBarHeight || 20
+    this.statusBarHeight = getStatusBarHeight()
   },
   methods: {
     back() {

@@ -55,7 +55,7 @@
             <text class="ongoing__count-text">距开始 02:35:20</text>
           </view>
         </view>
-        <view class="ongoing__btn" @click="go('/pages/parent/course-learning/index')">进入教室</view>
+        <view class="ongoing__btn" @click="go('/pages/student/lesson-space/index')">进入课程</view>
       </view>
     </view>
 
@@ -92,6 +92,8 @@
 </template>
 
 <script>
+import { getStatusBarHeight } from '@/utils/system.js'
+
 export default {
   data() {
     return {
@@ -109,7 +111,7 @@ export default {
     }
   },
   created() {
-    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.statusBarHeight = getStatusBarHeight()
   },
   methods: {
     go(url) {

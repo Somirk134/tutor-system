@@ -14,7 +14,7 @@
       <el-select v-model="statusFilter" placeholder="状态" clearable class="filter-select">
         <el-option v-for="s in ['待审核', '已上线', '已拒绝', '已下架']" :key="s" :label="s" :value="s" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
     </div>
 
@@ -22,9 +22,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">课程列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 门课程</span>
+        <span class="total-tip">共 {{ total }} 门课程</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="name" label="课程名称" min-width="180" show-overflow-tooltip />
         <el-table-column prop="teacher" label="教师" min-width="90" />
         <el-table-column prop="subject" label="科目" width="80" />
@@ -54,7 +54,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -99,13 +106,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { courses } from '@/mock/courses'
+import { courseApi } from '@/api'
 
-const list = ref(courses.map((c) => ({ ...c })))
+type CourseRow = Record<string, any>
+
+const list = ref<CourseRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const subjectFilter = ref('')
 const gradeFilter = ref('')
@@ -113,22 +126,42 @@ const statusFilter = ref('')
 
 const subjectOptions = ['数学', '语文', '英语', '物理', '化学', '编程']
 
-const filteredList = computed(() =>
-  list.value.filter((c) => {
-    const kw = keyword.value.trim()
-    if (kw && !c.name.includes(kw) && !c.teacher.includes(kw)) return false
-    if (subjectFilter.value && c.subject !== subjectFilter.value) return false
-    if (gradeFilter.value && c.grade !== gradeFilter.value) return false
-    if (statusFilter.value && c.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await courseApi.list({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      subject: subjectFilter.value || undefined,
+      grade: gradeFilter.value || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   subjectFilter.value = ''
   gradeFilter.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 const tagStyle = (status: string) => {
@@ -143,39 +176,42 @@ const tagStyle = (status: string) => {
 
 // 详情
 const detailVisible = ref(false)
-const current = ref<(typeof courses)[number] | null>(null)
-const openDetail = (row: (typeof courses)[number]) => {
+const current = ref<CourseRow | null>(null)
+const openDetail = (row: CourseRow) => {
   current.value = row
   detailVisible.value = true
 }
 
 // 编辑
 const editVisible = ref(false)
-const editForm = ref<(typeof courses)[number] | null>(null)
-const onEdit = (row: (typeof courses)[number]) => {
+const editForm = ref<CourseRow | null>(null)
+const onEdit = (row: CourseRow) => {
   editForm.value = { ...row }
   editVisible.value = true
 }
-const saveEdit = () => {
+const saveEdit = async () => {
   if (editForm.value) {
-    const idx = list.value.findIndex((c) => c.id === editForm.value!.id)
-    if (idx > -1) list.value[idx] = { ...editForm.value }
+    await courseApi.update(editForm.value.id, editForm.value)
+    await loadData()
   }
   editVisible.value = false
   ElMessage.success('保存成功')
 }
 
 // 上下架
-const toggleShelf = (row: (typeof courses)[number]) => {
-  row.status = row.status === '已上线' ? '已下架' : '已上线'
-  ElMessage.success(`课程已${row.status === '已上线' ? '上架' : '下架'}`)
+const toggleShelf = async (row: CourseRow) => {
+  const next = row.status === '已上线' ? '已下架' : '已上线'
+  await courseApi.status(row.id, next)
+  row.status = next
+  ElMessage.success(`课程已${next === '已上线' ? '上架' : '下架'}`)
 }
 
 // 删除
-const onDelete = (row: (typeof courses)[number]) => {
+const onDelete = (row: CourseRow) => {
   ElMessageBox.confirm(`确定删除课程「${row.name}」吗？`, '删除确认', { type: 'warning' })
-    .then(() => {
-      list.value = list.value.filter((c) => c.id !== row.id)
+    .then(async () => {
+      await courseApi.remove(row.id)
+      await loadData()
       ElMessage.success('删除成功')
     })
     .catch(() => {})

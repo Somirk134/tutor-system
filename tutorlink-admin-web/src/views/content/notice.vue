@@ -12,7 +12,7 @@
         <el-option label="已发布" value="已发布" />
         <el-option label="草稿" value="草稿" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
       <el-button type="primary" :icon="Plus" class="add-btn" @click="onAdd">发布公告</el-button>
     </div>
@@ -21,9 +21,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">公告列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 条公告</span>
+        <span class="total-tip">共 {{ total }} 条公告</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column label="标题" min-width="240" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag v-if="row.top" type="danger" size="small" effect="dark" class="top-tag">置顶</el-tag>
@@ -54,7 +54,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -80,33 +87,58 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { noticeList, noticeTypeOptions } from '@/mock/content'
+import { noticeTypeOptions } from '@/mock/content'
+import { contentApi } from '@/api'
 
-type Notice = (typeof noticeList)[number]
+type Notice = Record<string, any>
 
-const list = ref(noticeList.map((n) => ({ ...n })))
+const list = ref<Notice[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const typeFilter = ref('')
 const statusFilter = ref('')
 
-const filteredList = computed(() =>
-  list.value.filter((n) => {
-    const kw = keyword.value.trim()
-    if (kw && !n.title.includes(kw)) return false
-    if (typeFilter.value && n.type !== typeFilter.value) return false
-    if (statusFilter.value && n.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await contentApi.notices({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      type: typeFilter.value || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   typeFilter.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 const typeTag = (type: string) => {
@@ -115,7 +147,6 @@ const typeTag = (type: string) => {
 }
 
 // 新增/编辑
-let nextId = 100
 const dialogVisible = ref(false)
 const dialogTitle = ref('发布公告')
 const editTarget = ref<Notice | null>(null)
@@ -135,43 +166,41 @@ const onEdit = (row: Notice) => {
   dialogVisible.value = true
 }
 
-const save = (status: string) => {
+const save = async (status: string) => {
   if (!form.value.title.trim()) {
     ElMessage.warning('请输入公告标题')
     return
   }
   if (editTarget.value) {
-    Object.assign(editTarget.value, form.value, { status })
+    await contentApi.updateNotice(editTarget.value.id, { ...form.value, status })
   } else {
-    list.value.unshift({
-      id: ++nextId,
-      ...form.value,
-      publisher: '管理员',
-      publishTime: '2024-05-23 18:00:00',
-      status
-    })
+    await contentApi.createNotice({ ...form.value, status })
   }
+  await loadData()
   dialogVisible.value = false
   ElMessage.success(status === '已发布' ? '公告已发布' : '已保存为草稿')
 }
 
 // 置顶
-const toggleTop = (row: Notice) => {
+const toggleTop = async (row: Notice) => {
+  await contentApi.topNotice(row.id, !row.top)
   row.top = !row.top
   ElMessage.success(row.top ? '已置顶' : '已取消置顶')
 }
 
 // 发布草稿
-const publish = (row: Notice) => {
-  row.status = '已发布'
+const publish = async (row: Notice) => {
+  await contentApi.publishNotice(row.id)
+  await loadData()
   ElMessage.success('公告已发布')
 }
 
 // 删除
 const onDelete = (row: Notice) => {
   ElMessageBox.confirm(`确定删除公告「${row.title}」吗？`, '删除确认', { type: 'warning' })
-    .then(() => {
-      list.value = list.value.filter((n) => n.id !== row.id)
+    .then(async () => {
+      await contentApi.deleteNotice(row.id)
+      await loadData()
       ElMessage.success('删除成功')
     })
     .catch(() => {})

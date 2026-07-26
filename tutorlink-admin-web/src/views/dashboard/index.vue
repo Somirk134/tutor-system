@@ -74,13 +74,13 @@
                 </span>
               </div>
             </div>
-            <TradeTrendChart />
+            <TradeTrendChart :data="tradeTrend" />
           </div>
           <div class="panel-card">
             <div class="panel-header">
               <span class="panel-title">订单状态分布</span>
             </div>
-            <OrderStatusChart />
+            <OrderStatusChart :data="orderStatus" />
           </div>
         </div>
 
@@ -91,7 +91,7 @@
               <span class="panel-title">用户增长趋势</span>
               <el-icon color="#909399" style="cursor: pointer"><Rank /></el-icon>
             </div>
-            <UserGrowthChart />
+            <UserGrowthChart :data="userGrowth" />
           </div>
           <div class="panel-card">
             <div class="panel-header">
@@ -126,8 +126,8 @@
                 <span
                   class="status-tag"
                   :style="{
-                    color: orderStatusTag[row.status].color,
-                    background: orderStatusTag[row.status].bg
+                    color: orderStatusTag[row.status]?.color,
+                    background: orderStatusTag[row.status]?.bg
                   }"
                 >
                   {{ row.status }}
@@ -221,27 +221,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import TradeTrendChart from './components/TradeTrendChart.vue'
 import OrderStatusChart from './components/OrderStatusChart.vue'
 import UserGrowthChart from './components/UserGrowthChart.vue'
-import {
-  statCards,
-  notices,
-  hotCourses,
-  quickActions,
-  latestOrders,
-  orderStatusTag,
-  todoItems,
-  platformStats
-} from '@/mock/dashboard'
+import { dashboardApi } from '@/api'
+// 纯展示性 UI 配置（图标/配色/入口）仍取自本地常量
+import { quickActions, orderStatusTag } from '@/mock/dashboard'
 
 const dateRange = ref<[string, string]>(['2024-05-16', '2024-05-23'])
 const tradeTabs = ['今日', '近7日', '近30日']
 const activeTradeTab = ref('近7日')
 
-const onRefresh = () => {
+const statCards = ref<any[]>([])
+const tradeTrend = ref<any>(null)
+const orderStatus = ref<any[]>([])
+const userGrowth = ref<any>(null)
+const hotCourses = ref<any[]>([])
+const notices = ref<any[]>([])
+const latestOrders = ref<any[]>([])
+const todoItems = ref<any[]>([])
+const platformStats = ref<any[]>([])
+
+const loadData = async () => {
+  const data = await dashboardApi.overview()
+  statCards.value = data.statCards || []
+  tradeTrend.value = data.tradeTrend
+  orderStatus.value = data.orderStatus || []
+  userGrowth.value = data.userGrowth
+  hotCourses.value = data.hotCourses || []
+  notices.value = data.notices || []
+  latestOrders.value = data.latestOrders || []
+  todoItems.value = data.todoItems || []
+  platformStats.value = data.platformStats || []
+}
+
+onMounted(loadData)
+
+const onRefresh = async () => {
+  await loadData()
   ElMessage.success('数据已刷新')
 }
 

@@ -1,8 +1,15 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import Layout from '@/layout/index.vue'
+import { getToken } from '@/api/request'
 
 const routes: RouteRecordRaw[] = [
+  {
+    path: '/login',
+    name: 'Login',
+    component: () => import('@/views/login/index.vue'),
+    meta: { title: '登录' }
+  },
   {
     path: '/',
     component: Layout,
@@ -26,10 +33,11 @@ const routes: RouteRecordRaw[] = [
       { path: 'order/list', name: 'OrderList', component: () => import('@/views/order/list.vue'), meta: { title: '订单管理', parent: '订单管理' } },
       { path: 'order/review', name: 'OrderReview', component: () => import('@/views/order/review.vue'), meta: { title: '评价管理', parent: '订单管理' } },
       { path: 'order/refund', name: 'OrderRefund', component: () => import('@/views/order/refund.vue'), meta: { title: '退款管理', parent: '订单管理' } },
-      // 教学管理
-      { path: 'teaching/lesson', name: 'Lesson', component: () => import('@/views/teaching/lesson.vue'), meta: { title: '上课管理', parent: '教学管理' } },
-      { path: 'teaching/schedule', name: 'Schedule', component: () => import('@/views/teaching/schedule.vue'), meta: { title: '课表管理', parent: '教学管理' } },
-      { path: 'teaching/report', name: 'Report', component: () => import('@/views/teaching/report.vue'), meta: { title: '学习报告', parent: '教学管理' } },
+      // 课堂管理
+      { path: 'teaching/lesson', name: 'Lesson', component: () => import('@/views/teaching/lesson.vue'), meta: { title: '课堂管理', parent: '课堂管理' } },
+      { path: 'teaching/homework', name: 'Homework', component: () => import('@/views/teaching/homework.vue'), meta: { title: '作业管理', parent: '课堂管理' } },
+      { path: 'teaching/schedule', name: 'Schedule', component: () => import('@/views/teaching/schedule.vue'), meta: { title: '课表管理', parent: '课堂管理' } },
+      { path: 'teaching/report', name: 'Report', component: () => import('@/views/teaching/report.vue'), meta: { title: '学习报告', parent: '课堂管理' } },
       // 财务管理
       { path: 'finance/income', name: 'Income', component: () => import('@/views/finance/income.vue'), meta: { title: '收入管理', parent: '财务管理' } },
       { path: 'finance/withdraw', name: 'Withdraw', component: () => import('@/views/finance/withdraw.vue'), meta: { title: '提现管理', parent: '财务管理' } },
@@ -48,6 +56,18 @@ const routes: RouteRecordRaw[] = [
 const router = createRouter({
   history: createWebHistory(),
   routes
+})
+
+// 登录守卫：未登录一律去登录页，已登录访问登录页则回首页
+router.beforeEach((to) => {
+  const logged = !!getToken()
+  if (!logged && to.path !== '/login') {
+    return { path: '/login' }
+  }
+  if (logged && to.path === '/login') {
+    return { path: '/' }
+  }
+  return true
 })
 
 router.afterEach((to) => {

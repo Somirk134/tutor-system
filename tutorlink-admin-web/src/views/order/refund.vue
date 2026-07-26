@@ -8,7 +8,7 @@
       <el-select v-model="statusFilter" placeholder="退款状态" clearable class="filter-select">
         <el-option v-for="s in ['待审核', '已同意', '已退款', '已拒绝']" :key="s" :label="s" :value="s" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
       <span class="pending-tip">待处理 <b>{{ pendingCount }}</b> 笔</span>
     </div>
@@ -17,9 +17,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">退款申请列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 条申请</span>
+        <span class="total-tip">共 {{ total }} 条申请</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="refundNo" label="退款单号" min-width="150" />
         <el-table-column prop="orderNo" label="关联订单号" min-width="150" />
         <el-table-column prop="user" label="申请用户" min-width="90" />
@@ -40,7 +40,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -79,30 +86,64 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { refunds, refundTagMap } from '@/mock/orders'
+import { refundTagMap } from '@/mock/orders'
+import { orderApi } from '@/api'
 
-const list = ref(refunds.map((r) => ({ ...r })))
+type RefundRow = Record<string, any>
+
+const list = ref<RefundRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const statusFilter = ref('')
+const pendingCount = ref(0)
 
-const filteredList = computed(() =>
-  list.value.filter((r) => {
-    const kw = keyword.value.trim()
-    if (kw && !r.refundNo.includes(kw) && !r.orderNo.includes(kw) && !r.user.includes(kw)) return false
-    if (statusFilter.value && r.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await orderApi.refunds({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
 
-const pendingCount = computed(() => list.value.filter((r) => r.status === '待审核').length)
+const loadPendingCount = async () => {
+  const data = await orderApi.refunds({ page: 1, pageSize: 1, status: '待审核' })
+  pendingCount.value = data.total
+}
+
+onMounted(() => {
+  loadData()
+  loadPendingCount()
+})
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 const tagStyle = (status: string) => {
@@ -113,21 +154,26 @@ const tagStyle = (status: string) => {
 // 处理
 const auditVisible = ref(false)
 const auditRemark = ref('')
-const current = ref<(typeof refunds)[number] | null>(null)
-const openAudit = (row: (typeof refunds)[number]) => {
+const current = ref<RefundRow | null>(null)
+const openAudit = (row: RefundRow) => {
   current.value = row
   auditRemark.value = ''
   auditVisible.value = true
 }
-const auditAction = (result: string) => {
+const auditAction = async (result: string) => {
   if (!current.value) return
   if (result === '已拒绝' && !auditRemark.value.trim()) {
     ElMessage.warning('拒绝退款时请填写处理意见')
     return
   }
-  current.value.status = result
+  if (result === '已同意') {
+    await orderApi.approveRefund(current.value.id, auditRemark.value.trim())
+  } else {
+    await orderApi.rejectRefund(current.value.id, auditRemark.value.trim())
+  }
   ElMessage.success(result === '已同意' ? '已同意退款，款项将原路退回' : '已拒绝该退款申请')
   auditVisible.value = false
+  await Promise.all([loadData(), loadPendingCount()])
 }
 </script>
 

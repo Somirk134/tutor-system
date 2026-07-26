@@ -9,7 +9,7 @@
         <el-option label="正常" value="正常" />
         <el-option label="禁用" value="禁用" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
     </div>
 
@@ -17,9 +17,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">家长列表</span>
-        <span class="total-tip">共 {{ filteredList.length }} 名家长</span>
+        <span class="total-tip">共 {{ total }} 名家长</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column label="头像" width="70">
           <template #default="{ row }">
             <el-avatar :size="36" :style="{ background: '#f59a23' }">{{ row.nickname.charAt(0) }}</el-avatar>
@@ -50,7 +50,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -103,40 +110,68 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { parents } from '@/mock/users'
+import { userApi } from '@/api'
 
-const list = ref(parents.map((p) => ({ ...p })))
+type ParentRow = Record<string, any>
+
+const list = ref<ParentRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const statusFilter = ref('')
 
-const filteredList = computed(() =>
-  list.value.filter((p) => {
-    const kw = keyword.value.trim()
-    if (kw && !p.nickname.includes(kw) && !p.phone.includes(kw)) return false
-    if (statusFilter.value && p.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await userApi.parents({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 const detailVisible = ref(false)
-const current = ref<(typeof parents)[number] | null>(null)
-const openDetail = (row: (typeof parents)[number]) => {
+const current = ref<ParentRow | null>(null)
+const openDetail = (row: ParentRow) => {
   current.value = row
   detailVisible.value = true
 }
 
-const toggleStatus = (row: (typeof parents)[number]) => {
-  row.status = row.status === '正常' ? '禁用' : '正常'
-  ElMessage.success(`已${row.status === '正常' ? '启用' : '禁用'}该家长账号`)
+const toggleStatus = async (row: ParentRow) => {
+  const next = row.status === '正常' ? '禁用' : '正常'
+  await userApi.parentStatus(row.id, next)
+  row.status = next
+  ElMessage.success(`已${next === '正常' ? '启用' : '禁用'}该家长账号`)
 }
 </script>
 

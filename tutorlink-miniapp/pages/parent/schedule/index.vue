@@ -31,7 +31,7 @@
         <text class="t-title" style="font-size:28rpx;">{{ day.date }}</text>
         <text class="t-sub" style="margin-left:12rpx;">{{ day.label }}</text>
       </view>
-      <view class="card lesson" v-for="(l, li) in day.lessons" :key="li" @click="go('/pages/parent/course-learning/index')">
+      <view class="card lesson" v-for="(l, li) in day.lessons" :key="li" @click="go('/pages/parent/lesson-monitor/index')">
         <view class="flex-between">
           <text class="lesson__time">{{ l.time }}</text>
           <text class="tag" :class="l.statusClass">{{ l.status }}</text>

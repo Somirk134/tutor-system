@@ -9,7 +9,7 @@
         <el-option v-for="t in billTypeOptions.filter((o) => o !== '全部')" :key="t" :label="t" :value="t" />
       </el-select>
       <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" class="filter-date" />
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
       <el-button type="success" plain :icon="Download" @click="exportBills">导出对账</el-button>
     </div>
@@ -18,9 +18,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">交易流水</span>
-        <span class="total-tip">共 {{ filteredList.length }} 条流水</span>
+        <span class="total-tip">共 {{ total }} 条流水</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="billNo" label="流水号" min-width="150" />
         <el-table-column prop="orderNo" label="关联单号" min-width="150" />
         <el-table-column label="交易类型" width="120">
@@ -36,37 +36,71 @@
         <el-table-column prop="time" label="交易时间" min-width="170" />
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh, Download } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { bills, billTypeOptions } from '@/mock/finance'
+import { billTypeOptions } from '@/mock/finance'
+import { financeApi } from '@/api'
 
-const list = ref(bills.map((b) => ({ ...b })))
+type BillRow = Record<string, any>
+
+const list = ref<BillRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const typeFilter = ref('')
 const dateRange = ref<[Date, Date] | null>(null)
 
-const filteredList = computed(() =>
-  list.value.filter((b) => {
-    const kw = keyword.value.trim()
-    if (kw && !b.billNo.includes(kw) && !b.orderNo.includes(kw)) return false
-    if (typeFilter.value && b.type !== typeFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await financeApi.bills({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      type: typeFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   typeFilter.value = ''
   dateRange.value = null
+  onSearch()
 }
 
 const typeTag = (type: string) => {

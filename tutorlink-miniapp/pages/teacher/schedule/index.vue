@@ -35,6 +35,7 @@
           v-for="(a, j) in l.actions"
           :key="j"
           :class="{ 'lesson__btn--primary': a.primary }"
+          @click="a.url && go(a.url)"
         >{{ a.text }}</view>
       </view>
     </view>
@@ -63,7 +64,7 @@ export default {
           student: '张同学',
           status: '待上课',
           cls: 'tag-blue',
-          actions: [{ text: '调课' }, { text: '确认', primary: true }]
+          actions: [{ text: '调课' }, { text: '开始授课', primary: true, url: '/pages/teacher/lesson-prepare/index' }]
         },
         {
           time: '14:00-15:30',
@@ -71,7 +72,7 @@ export default {
           student: '李同学',
           status: '待上课',
           cls: 'tag-blue',
-          actions: []
+          actions: [{ text: '开始授课', primary: true, url: '/pages/teacher/lesson-prepare/index' }]
         },
         {
           time: '16:00-17:30',
@@ -95,7 +96,7 @@ export default {
           student: '王同学',
           status: '已上课',
           cls: 'tag-gray',
-          actions: []
+          actions: [{ text: '课堂记录', url: '/pages/teacher/lesson-record/index' }]
         },
         {
           time: '21:00-22:00',
@@ -103,9 +104,14 @@ export default {
           student: '刘同学',
           status: '已上课',
           cls: 'tag-gray',
-          actions: []
+          actions: [{ text: '课堂记录', url: '/pages/teacher/lesson-record/index' }]
         }
       ]
+    }
+  },
+  methods: {
+    go(url) {
+      if (url) uni.navigateTo({ url })
     }
   }
 }

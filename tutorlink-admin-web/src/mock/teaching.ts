@@ -1,45 +1,115 @@
 /**
- * 教学管理模块 Mock 数据（上课记录 / 排课日历 / 学习报告）
+ * 课堂管理模块 Mock 数据（课堂档案 / 作业 / 排课日历 / 学习报告）
  */
 
-/** 上课记录列表 */
+/** 课堂记录列表 */
 export const lessons = [
   {
-    id: 1, teacher: '李老师', student: '张小明', course: '高中数学一对一辅导',
-    classTime: '2024-05-23 19:00-20:00', signStatus: '已签到', finishStatus: '已完成',
-    feedback: '本节课完成导数单调性专题，掌握情况良好，课后需巩固含参讨论题型。'
+    id: 1, lessonNo: 'LS20240523001', teacher: '李老师', student: '张小明', course: '高中数学一对一辅导',
+    classTime: '2024-05-23 19:00-20:00', method: '腾讯会议', meetingId: '826 3391 5027',
+    signStatus: '已签到', finishStatus: '已完成',
+    feedback: '本节课完成导数单调性专题，掌握情况良好，课后需巩固含参讨论题型。',
+    record: { content: '导数单调性专题', rating: 5, comment: '掌握：导数单调性；需加强：含参讨论', homework: '完成P45 第1~8题' },
+    materials: ['导数专题讲义.pdf', '课堂练习.doc'],
+    reportStatus: '已生成'
   },
   {
-    id: 2, teacher: '王老师', student: '王小红', course: '初中英语提升班',
-    classTime: '2024-05-23 18:00-19:00', signStatus: '已签到', finishStatus: '已完成',
-    feedback: '完成宾语从句语法讲解，随堂练习正确率85%，口语表达有进步。'
+    id: 2, lessonNo: 'LS20240523002', teacher: '王老师', student: '王小红', course: '初中英语提升班',
+    classTime: '2024-05-23 18:00-19:00', method: '腾讯会议', meetingId: '511 8027 4436',
+    signStatus: '已签到', finishStatus: '已完成',
+    feedback: '完成宾语从句语法讲解，随堂练习正确率85%，口语表达有进步。',
+    record: { content: '宾语从句语法', rating: 4, comment: '掌握：宾语从句；需加强：长难句分析', homework: '背诵单元词汇并完成练习册P12' },
+    materials: ['宾语从句讲义.pdf'],
+    reportStatus: '已生成'
   },
   {
-    id: 3, teacher: '张老师', student: '李小刚', course: '小学数学思维训练',
-    classTime: '2024-05-23 17:00-18:00', signStatus: '已签到', finishStatus: '进行中',
-    feedback: ''
+    id: 3, lessonNo: 'LS20240523003', teacher: '张老师', student: '李小刚', course: '小学数学思维训练',
+    classTime: '2024-05-23 17:00-18:00', method: '腾讯会议', meetingId: '905 2214 8873',
+    signStatus: '已签到', finishStatus: '进行中',
+    feedback: '',
+    record: null,
+    materials: ['思维训练题卡.pdf'],
+    reportStatus: '未生成'
   },
   {
-    id: 4, teacher: '陈老师', student: '刘小花', course: '高中物理竞赛辅导',
-    classTime: '2024-05-23 16:00-17:00', signStatus: '已签到', finishStatus: '已完成',
-    feedback: '完成动量守恒专题训练，综合题正确率提升，建议加练碰撞模型。'
+    id: 4, lessonNo: 'LS20240523004', teacher: '陈老师', student: '刘小花', course: '高中物理竞赛辅导',
+    classTime: '2024-05-23 16:00-17:00', method: '腾讯会议', meetingId: '337 6650 1298',
+    signStatus: '已签到', finishStatus: '已完成',
+    feedback: '完成动量守恒专题训练，综合题正确率提升，建议加练碰撞模型。',
+    record: { content: '动量守恒专题', rating: 5, comment: '掌握：动量守恒；需加强：碰撞模型', homework: '完成竞赛真题卷第三套' },
+    materials: ['动量专题讲义.pdf', '竞赛真题卷.pdf'],
+    reportStatus: '已生成'
   },
   {
-    id: 5, teacher: '刘老师', student: '赵小强', course: '初中语文阅读写作',
-    classTime: '2024-05-23 15:00-16:00', signStatus: '未签到', finishStatus: '已取消',
-    feedback: '学生临时请假，课程已取消并协商补课时间。'
+    id: 5, lessonNo: 'LS20240523005', teacher: '刘老师', student: '赵小强', course: '初中语文阅读写作',
+    classTime: '2024-05-23 15:00-16:00', method: '腾讯会议', meetingId: '442 9083 7712',
+    signStatus: '未签到', finishStatus: '已取消',
+    feedback: '学生临时请假，课程已取消并协商补课时间。',
+    record: null,
+    materials: [],
+    reportStatus: '未生成'
   },
   {
-    id: 6, teacher: '李老师', student: '吴小兰', course: '高中数学一对一辅导',
-    classTime: '2024-05-24 19:00-21:00', signStatus: '待上课', finishStatus: '未开始',
-    feedback: ''
+    id: 6, lessonNo: 'LS20240524001', teacher: '李老师', student: '吴小兰', course: '高中数学一对一辅导',
+    classTime: '2024-05-24 19:00-21:00', method: '腾讯会议', meetingId: '618 5520 9034',
+    signStatus: '待上课', finishStatus: '未开始',
+    feedback: '',
+    record: null,
+    materials: ['函数讲义.pdf'],
+    reportStatus: '未生成'
   },
   {
-    id: 7, teacher: '王老师', student: '陈小美', course: '初中英语提升班',
-    classTime: '2024-05-24 18:00-19:00', signStatus: '待上课', finishStatus: '未开始',
-    feedback: ''
+    id: 7, lessonNo: 'LS20240524002', teacher: '王老师', student: '陈小美', course: '初中英语提升班',
+    classTime: '2024-05-24 18:00-19:00', method: '腾讯会议', meetingId: '750 1146 2289',
+    signStatus: '待上课', finishStatus: '未开始',
+    feedback: '',
+    record: null,
+    materials: [],
+    reportStatus: '未生成'
   }
 ]
+
+/** 作业列表 */
+export const homeworks = [
+  {
+    id: 1, lessonNo: 'LS20240523001', course: '高中数学一对一辅导', student: '张小明', teacher: '李老师',
+    requirement: '完成P45 第1~8题，拍照上传', submitTime: '2024-05-23 21:40',
+    submitStatus: '已提交', reviewStatus: '已批改', attachments: ['作业照片_1.jpg', '作业照片_2.jpg'],
+    remark: '整体完成质量高，第6题解法可以更简洁，已标注。'
+  },
+  {
+    id: 2, lessonNo: 'LS20240523002', course: '初中英语提升班', student: '王小红', teacher: '王老师',
+    requirement: '背诵单元词汇并完成练习册P12', submitTime: '2024-05-23 22:05',
+    submitStatus: '已提交', reviewStatus: '待批改', attachments: ['练习册P12.pdf'],
+    remark: ''
+  },
+  {
+    id: 3, lessonNo: 'LS20240523004', course: '高中物理竞赛辅导', student: '刘小花', teacher: '陈老师',
+    requirement: '完成竞赛真题卷第三套', submitTime: '',
+    submitStatus: '未提交', reviewStatus: '待批改', attachments: [],
+    remark: ''
+  },
+  {
+    id: 4, lessonNo: 'LS20240522001', course: '初中英语提升班', student: '陈小美', teacher: '王老师',
+    requirement: '完成阅读理解专项练习A、B篇', submitTime: '2024-05-22 21:15',
+    submitStatus: '已提交', reviewStatus: '已批改', attachments: ['阅读练习.pdf'],
+    remark: 'A篇全对，B篇长难句理解有偏差，已附详解。'
+  },
+  {
+    id: 5, lessonNo: 'LS20240521001', course: '小学数学思维训练', student: '周小杰', teacher: '张老师',
+    requirement: '完成思维训练题卡第5组', submitTime: '2024-05-21 20:30',
+    submitStatus: '已提交', reviewStatus: '已批改', attachments: ['题卡第5组.jpg'],
+    remark: '全部正确，思路清晰，继续保持。'
+  }
+]
+
+/** 作业状态标签样式 */
+export const homeworkTagMap: Record<string, { color: string; bg: string }> = {
+  已提交: { color: '#16b777', bg: '#e6f8f0' },
+  未提交: { color: '#f59a23', bg: '#fef3e6' },
+  已批改: { color: '#3b6ef5', bg: '#e8f0fe' },
+  待批改: { color: '#909399', bg: '#f4f4f5' }
+}
 
 /** 签到/完成状态标签样式 */
 export const lessonTagMap: Record<string, { color: string; bg: string }> = {

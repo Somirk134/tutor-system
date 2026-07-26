@@ -57,15 +57,28 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { scheduleMap, lessonTagMap } from '@/mock/teaching'
+import { lessonTagMap } from '@/mock/teaching'
+import { teachingApi } from '@/api'
 
 // 默认定位到有排课数据的 2024-05-23
 const calendarDate = ref(new Date(2024, 4, 23))
 const selectedDay = ref('2024-05-23')
+const scheduleMap = ref<Record<string, any[]>>({})
 
-const dayLessons = computed(() => scheduleMap[selectedDay.value] || [])
+const monthOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+
+const loadMonth = async () => {
+  scheduleMap.value = await teachingApi.schedules(monthOf(calendarDate.value))
+}
+
+onMounted(loadMonth)
+
+// 切换月份时重新拉取当月排课
+watch(() => monthOf(calendarDate.value), loadMonth)
+
+const dayLessons = computed(() => scheduleMap.value[selectedDay.value] || [])
 
 const selectDay = (day: string) => {
   selectedDay.value = day

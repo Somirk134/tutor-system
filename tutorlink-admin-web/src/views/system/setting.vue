@@ -93,20 +93,27 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Upload, Check } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { systemSettings } from '@/mock/system'
+import { systemApi } from '@/api'
 
-const form = ref({ ...systemSettings })
+const form = ref<Record<string, any>>({})
 
-const save = () => {
+const loadData = async () => {
+  form.value = await systemApi.settings()
+}
+
+onMounted(loadData)
+
+const save = async () => {
+  await systemApi.updateSettings(form.value)
   ElMessage.success('系统设置已保存')
 }
 
-const reset = () => {
-  form.value = { ...systemSettings }
+const reset = async () => {
+  await loadData()
   ElMessage.info('已还原为上次保存的配置')
 }
 </script>

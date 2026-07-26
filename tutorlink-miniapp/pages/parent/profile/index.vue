@@ -83,6 +83,8 @@
 </template>
 
 <script>
+import { getStatusBarHeight } from '@/utils/system.js'
+
 export default {
   data() {
     return {
@@ -95,7 +97,7 @@ export default {
         { icon: 'ban', label: '已取消' }
       ],
       menus: [
-        { icon: 'book', label: '我的课程', url: '/pages/parent/course-learning/index' },
+        { icon: 'book', label: '我的课程', url: '/pages/parent/lesson-monitor/index' },
         { icon: 'chart', label: '学习报告', url: '/pages/parent/study-report/index' },
         { icon: 'star', label: '我的收藏', url: '/pages/parent/favorites/index' },
         { icon: 'ticket', label: '优惠券', url: '' },
@@ -109,8 +111,7 @@ export default {
     }
   },
   created() {
-    const info = uni.getSystemInfoSync()
-    this.statusBarHeight = info.statusBarHeight || 20
+    this.statusBarHeight = getStatusBarHeight()
   },
   methods: {
     go(url) {

@@ -74,7 +74,7 @@
         <text class="t-title">近期课程</text>
         <text class="t-sub" @click="go('/pages/parent/schedule/index')">全部 ›</text>
       </view>
-      <view class="lesson" @click="go('/pages/parent/course-learning/index')">
+      <view class="lesson" @click="go('/pages/parent/lesson-monitor/index')">
         <view class="lesson__icon">
           <tl-icon name="book-open" :size="36" color="#2B4ACB" />
         </view>
@@ -119,6 +119,8 @@
 </template>
 
 <script>
+import { getStatusBarHeight } from '@/utils/system.js'
+
 export default {
   data() {
     return {
@@ -140,7 +142,7 @@ export default {
     }
   },
   created() {
-    this.statusBarHeight = uni.getSystemInfoSync().statusBarHeight || 20
+    this.statusBarHeight = getStatusBarHeight()
   },
   methods: {
     go(url) {

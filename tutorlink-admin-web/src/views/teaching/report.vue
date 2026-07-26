@@ -6,9 +6,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">学习报告列表</span>
-        <span class="total-tip">共 {{ list.length }} 份报告</span>
+        <span class="total-tip">共 {{ total }} 份报告</span>
       </div>
-      <el-table :data="list" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="student" label="学生" min-width="90" />
         <el-table-column prop="grade" label="年级" width="90" />
         <el-table-column prop="course" label="课程" min-width="180" show-overflow-tooltip />
@@ -28,6 +28,16 @@
           </template>
         </el-table-column>
       </el-table>
+      <div class="pager-wrap">
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
+      </div>
     </div>
 
     <!-- 报告详情抽屉 -->
@@ -72,21 +82,45 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import * as echarts from 'echarts'
 import PageHeader from '@/components/PageHeader.vue'
-import { reports } from '@/mock/teaching'
+import { teachingApi } from '@/api'
 
-const list = ref(reports.map((r) => ({ ...r })))
+type ReportRow = Record<string, any>
+
+const list = ref<ReportRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
+
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await teachingApi.reports({ page: page.value, pageSize })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const reportVisible = ref(false)
-const current = ref<(typeof reports)[number] | null>(null)
+const current = ref<ReportRow | null>(null)
 const scoreChartRef = ref<HTMLElement>()
 const abilityChartRef = ref<HTMLElement>()
 let scoreChart: echarts.ECharts | null = null
 let abilityChart: echarts.ECharts | null = null
 
-const openReport = (row: (typeof reports)[number]) => {
+const openReport = (row: ReportRow) => {
   current.value = row
   reportVisible.value = true
 }
@@ -174,6 +208,12 @@ const renderCharts = async () => {
 .total-tip {
   font-size: 13px;
   color: #909399;
+}
+
+.pager-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 16px;
 }
 
 .progress-cell {

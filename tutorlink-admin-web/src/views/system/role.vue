@@ -10,7 +10,7 @@
             <span class="tab-tip">管理后台登录账号及其角色分配</span>
             <el-button type="primary" :icon="Plus" size="small" @click="onAddAdmin">新增管理员</el-button>
           </div>
-          <el-table :data="adminList" style="width: 100%">
+          <el-table v-loading="adminLoading" :data="adminList" style="width: 100%">
             <el-table-column prop="username" label="账号" min-width="110" />
             <el-table-column prop="name" label="姓名" min-width="90" />
             <el-table-column label="角色" min-width="120">
@@ -48,7 +48,7 @@
             <span class="tab-tip">基于 RBAC 的角色与权限配置</span>
             <el-button type="primary" :icon="Plus" size="small" @click="msg('新增角色（演示环境）')">新增角色</el-button>
           </div>
-          <el-table :data="roleList" style="width: 100%">
+          <el-table v-loading="roleLoading" :data="roleList" style="width: 100%">
             <el-table-column prop="name" label="角色名称" min-width="110" />
             <el-table-column prop="code" label="角色编码" min-width="130" />
             <el-table-column prop="desc" label="角色描述" min-width="160" />
@@ -78,7 +78,7 @@
           <div class="tab-toolbar">
             <span class="tab-tip">系统动态菜单配置</span>
           </div>
-          <el-table :data="menus" row-key="id" default-expand-all style="width: 100%">
+          <el-table v-loading="menuLoading" :data="menus" row-key="id" default-expand-all style="width: 100%">
             <el-table-column prop="name" label="菜单名称" min-width="160" />
             <el-table-column prop="path" label="路由地址" min-width="160" />
             <el-table-column prop="sort" label="排序" width="80" align="center" />
@@ -106,7 +106,7 @@
           <div class="tab-toolbar">
             <span class="tab-tip">管理员操作审计记录</span>
           </div>
-          <el-table :data="operationLogs" style="width: 100%">
+          <el-table v-loading="logLoading" :data="logList" style="width: 100%">
             <el-table-column prop="operator" label="操作人" min-width="90" />
             <el-table-column label="操作模块" width="120">
               <template #default="{ row }">
@@ -118,7 +118,14 @@
             <el-table-column prop="time" label="操作时间" min-width="160" />
           </el-table>
           <div class="pager-wrap">
-            <el-pagination background layout="total, prev, pager, next" :total="operationLogs.length" :page-size="10" />
+            <el-pagination
+              background
+              layout="total, prev, pager, next"
+              :total="logTotal"
+              :page-size="logPageSize"
+              :current-page="logPage"
+              @current-change="onLogPageChange"
+            />
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -131,8 +138,8 @@
         <el-form-item label="姓名"><el-input v-model="adminForm.name" placeholder="请输入姓名" /></el-form-item>
         <el-form-item label="手机号"><el-input v-model="adminForm.phone" placeholder="请输入手机号" /></el-form-item>
         <el-form-item label="角色">
-          <el-select v-model="adminForm.role" style="width: 100%">
-            <el-option v-for="r in roleList" :key="r.id" :label="r.name" :value="r.name" />
+          <el-select v-model="adminForm.roleId" style="width: 100%">
+            <el-option v-for="r in roleList" :key="r.id" :label="r.name" :value="r.id" />
           </el-select>
         </el-form-item>
       </el-form>
@@ -156,22 +163,80 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { admins, roles, menuTree, operationLogs } from '@/mock/system'
+import { systemApi } from '@/api'
 
-type Admin = (typeof admins)[number]
-type Role = (typeof roles)[number]
+type Admin = Record<string, any>
+type Role = Record<string, any>
 
 const activeTab = ref('admin')
 
-const adminList = ref(admins.map((a) => ({ ...a })))
-const roleList = ref(roles.map((r) => ({ ...r, permissions: [...r.permissions] })))
-const menus = ref(
-  menuTree.map((m) => ({ ...m, children: m.children?.map((c) => ({ ...c })) }))
-)
+const adminList = ref<Admin[]>([])
+const adminLoading = ref(false)
+const roleList = ref<Role[]>([])
+const roleLoading = ref(false)
+const menus = ref<Record<string, any>[]>([])
+const menuLoading = ref(false)
+
+const logList = ref<Record<string, any>[]>([])
+const logTotal = ref(0)
+const logPage = ref(1)
+const logPageSize = 10
+const logLoading = ref(false)
+
+const loadAdmins = async () => {
+  adminLoading.value = true
+  try {
+    const data = await systemApi.admins({ page: 1, pageSize: 100 })
+    adminList.value = data.list
+  } finally {
+    adminLoading.value = false
+  }
+}
+
+const loadRoles = async () => {
+  roleLoading.value = true
+  try {
+    roleList.value = await systemApi.roles()
+  } finally {
+    roleLoading.value = false
+  }
+}
+
+const loadMenus = async () => {
+  menuLoading.value = true
+  try {
+    menus.value = await systemApi.menus()
+  } finally {
+    menuLoading.value = false
+  }
+}
+
+const loadLogs = async () => {
+  logLoading.value = true
+  try {
+    const data = await systemApi.logs({ page: logPage.value, pageSize: logPageSize })
+    logList.value = data.list
+    logTotal.value = data.total
+  } finally {
+    logLoading.value = false
+  }
+}
+
+const onLogPageChange = (p: number) => {
+  logPage.value = p
+  loadLogs()
+}
+
+onMounted(() => {
+  loadAdmins()
+  loadRoles()
+  loadMenus()
+  loadLogs()
+})
 
 const allPermissions = [
   '数据概览', '用户管理', '教师管理', '课程管理', '课程审核', '订单管理',
@@ -182,52 +247,53 @@ const allPermissions = [
 const msg = (text: string) => ElMessage.info(text)
 
 // 管理员
-let nextAdminId = 100
 const adminDialogVisible = ref(false)
 const adminDialogTitle = ref('新增管理员')
 const adminEditTarget = ref<Admin | null>(null)
-const adminForm = ref({ username: '', name: '', phone: '', role: '运营管理员' })
+const adminForm = ref({ username: '', name: '', phone: '', roleId: null as number | null })
 
 const onAddAdmin = () => {
   adminDialogTitle.value = '新增管理员'
   adminEditTarget.value = null
-  adminForm.value = { username: '', name: '', phone: '', role: '运营管理员' }
+  adminForm.value = { username: '', name: '', phone: '', roleId: null }
   adminDialogVisible.value = true
 }
 
 const onEditAdmin = (row: Admin) => {
   adminDialogTitle.value = '编辑管理员'
   adminEditTarget.value = row
-  adminForm.value = { username: row.username, name: row.name, phone: row.phone, role: row.role }
+  adminForm.value = { username: row.username, name: row.name, phone: row.phone, roleId: row.roleId }
   adminDialogVisible.value = true
 }
 
-const saveAdmin = () => {
+const saveAdmin = async () => {
   if (!adminForm.value.username.trim() || !adminForm.value.name.trim()) {
     ElMessage.warning('请填写账号和姓名')
     return
   }
-  if (adminEditTarget.value) {
-    Object.assign(adminEditTarget.value, adminForm.value)
-  } else {
-    adminList.value.push({
-      id: ++nextAdminId,
-      ...adminForm.value,
-      lastLogin: '—',
-      status: '启用'
-    })
+  if (!adminForm.value.roleId) {
+    ElMessage.warning('请选择角色')
+    return
   }
+  if (adminEditTarget.value) {
+    await systemApi.updateAdmin(adminEditTarget.value.id, adminForm.value)
+  } else {
+    await systemApi.createAdmin(adminForm.value)
+  }
+  await loadAdmins()
   adminDialogVisible.value = false
   ElMessage.success('保存成功')
 }
 
-const toggleAdmin = (row: Admin) => {
+const toggleAdmin = async (row: Admin) => {
   if (row.username === 'admin') {
     ElMessage.warning('超级管理员账号不可禁用')
     return
   }
-  row.status = row.status === '启用' ? '禁用' : '启用'
-  ElMessage.success(`账号已${row.status}`)
+  const next = row.status === '启用' ? '禁用' : '启用'
+  await systemApi.adminStatus(row.id, next)
+  row.status = next
+  ElMessage.success(`账号已${next}`)
 }
 
 // 角色权限
@@ -237,12 +303,13 @@ const permChecked = ref<string[]>([])
 
 const openPerm = (row: Role) => {
   permRole.value = row
-  permChecked.value = row.permissions[0] === '全部权限' ? [...allPermissions] : [...row.permissions]
+  permChecked.value = row.permissions?.[0] === '全部权限' ? [...allPermissions] : [...(row.permissions || [])]
   permDialogVisible.value = true
 }
 
-const savePerm = () => {
+const savePerm = async () => {
   if (permRole.value && permRole.value.code !== 'SUPER_ADMIN') {
+    await systemApi.updateRole(permRole.value.id, { ...permRole.value, permissions: [...permChecked.value] })
     permRole.value.permissions = [...permChecked.value]
   }
   permDialogVisible.value = false
@@ -255,17 +322,20 @@ const deleteRole = (row: Role) => {
     return
   }
   ElMessageBox.confirm(`确定删除角色「${row.name}」吗？`, '删除确认', { type: 'warning' })
-    .then(() => {
-      roleList.value = roleList.value.filter((r) => r.id !== row.id)
+    .then(async () => {
+      await systemApi.deleteRole(row.id)
+      await loadRoles()
       ElMessage.success('删除成功')
     })
     .catch(() => {})
 }
 
 // 菜单
-const toggleMenu = (row: { status: string; name: string }) => {
-  row.status = row.status === '启用' ? '停用' : '启用'
-  ElMessage.success(`菜单「${row.name}」已${row.status}`)
+const toggleMenu = async (row: Record<string, any>) => {
+  const next = row.status === '启用' ? '停用' : '启用'
+  await systemApi.menuStatus(row.id, next)
+  row.status = next
+  ElMessage.success(`菜单「${row.name}」已${next}`)
 }
 </script>
 

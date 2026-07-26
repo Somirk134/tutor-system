@@ -8,7 +8,7 @@
       <el-select v-model="statusFilter" placeholder="审核状态" clearable class="filter-select">
         <el-option v-for="s in ['待审核', '已上线', '已拒绝']" :key="s" :label="s" :value="s" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
       <span class="pending-tip">待审核 <b>{{ pendingCount }}</b> 门</span>
     </div>
@@ -17,9 +17,9 @@
     <div class="panel-card">
       <div class="panel-header">
         <span class="panel-title">课程审核队列</span>
-        <span class="total-tip">共 {{ filteredList.length }} 条记录</span>
+        <span class="total-tip">共 {{ total }} 条记录</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
         <el-table-column prop="name" label="课程名称" min-width="180" show-overflow-tooltip />
         <el-table-column prop="teacher" label="提交教师" min-width="90" />
         <el-table-column prop="subject" label="科目" width="80" />
@@ -40,7 +40,14 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
@@ -83,30 +90,63 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh, Picture } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { courseAudits } from '@/mock/courses'
+import { courseApi } from '@/api'
 
-const list = ref(courseAudits.map((c) => ({ ...c })))
+type AuditRow = Record<string, any>
+
+const list = ref<AuditRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const statusFilter = ref('')
+const pendingCount = ref(0)
 
-const filteredList = computed(() =>
-  list.value.filter((c) => {
-    const kw = keyword.value.trim()
-    if (kw && !c.name.includes(kw) && !c.teacher.includes(kw)) return false
-    if (statusFilter.value && c.status !== statusFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await courseApi.audits({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      status: statusFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
 
-const pendingCount = computed(() => list.value.filter((c) => c.status === '待审核').length)
+const loadPendingCount = async () => {
+  const data = await courseApi.audits({ page: 1, pageSize: 1, status: '待审核' })
+  pendingCount.value = data.total
+}
+
+onMounted(() => {
+  loadData()
+  loadPendingCount()
+})
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   statusFilter.value = ''
+  onSearch()
 }
 
 const tagStyle = (status: string) => {
@@ -121,21 +161,26 @@ const tagStyle = (status: string) => {
 // 审核
 const auditVisible = ref(false)
 const auditRemark = ref('')
-const current = ref<(typeof courseAudits)[number] | null>(null)
-const openAudit = (row: (typeof courseAudits)[number]) => {
+const current = ref<AuditRow | null>(null)
+const openAudit = (row: AuditRow) => {
   current.value = row
   auditRemark.value = ''
   auditVisible.value = true
 }
-const auditAction = (result: string) => {
+const auditAction = async (result: string) => {
   if (!current.value) return
   if (result === '已拒绝' && !auditRemark.value.trim()) {
     ElMessage.warning('拒绝时请填写审核意见')
     return
   }
-  current.value.status = result
+  if (result === '已上线') {
+    await courseApi.approveAudit(current.value.id, auditRemark.value.trim())
+  } else {
+    await courseApi.rejectAudit(current.value.id, auditRemark.value.trim())
+  }
   ElMessage.success(result === '已上线' ? '审核通过，课程已上线' : '已拒绝该课程')
   auditVisible.value = false
+  await Promise.all([loadData(), loadPendingCount()])
 }
 </script>
 

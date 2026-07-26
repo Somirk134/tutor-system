@@ -11,21 +11,23 @@
       <el-select v-model="finishFilter" placeholder="完成状态" clearable class="filter-select">
         <el-option v-for="s in ['已完成', '进行中', '未开始', '已取消']" :key="s" :label="s" :value="s" />
       </el-select>
-      <el-button type="primary" :icon="Search">查询</el-button>
+      <el-button type="primary" :icon="Search" @click="onSearch">查询</el-button>
       <el-button :icon="Refresh" @click="resetFilter">重置</el-button>
     </div>
 
-    <!-- 上课记录列表 -->
+    <!-- 课堂记录列表 -->
     <div class="panel-card">
       <div class="panel-header">
-        <span class="panel-title">上课记录</span>
-        <span class="total-tip">共 {{ filteredList.length }} 条记录</span>
+        <span class="panel-title">课堂记录</span>
+        <span class="total-tip">共 {{ total }} 条记录</span>
       </div>
-      <el-table :data="filteredList" style="width: 100%">
+      <el-table v-loading="loading" :data="list" style="width: 100%">
+        <el-table-column prop="lessonNo" label="课堂编号" width="140" />
         <el-table-column prop="teacher" label="教师" min-width="90" />
         <el-table-column prop="student" label="学生" min-width="90" />
         <el-table-column prop="course" label="课程" min-width="170" show-overflow-tooltip />
         <el-table-column prop="classTime" label="上课时间" min-width="180" />
+        <el-table-column prop="method" label="授课方式" width="95" />
         <el-table-column label="签到状态" width="95">
           <template #default="{ row }">
             <span class="status-tag" :style="tagStyle(row.signStatus)">{{ row.signStatus }}</span>
@@ -49,14 +51,22 @@
         </el-table-column>
       </el-table>
       <div class="pager-wrap">
-        <el-pagination background layout="total, prev, pager, next" :total="filteredList.length" :page-size="10" />
+        <el-pagination
+          background
+          layout="total, prev, pager, next"
+          :total="total"
+          :page-size="pageSize"
+          :current-page="page"
+          @current-change="onPageChange"
+        />
       </div>
     </div>
 
-    <!-- 详情抽屉 -->
-    <el-drawer v-model="detailVisible" title="上课记录详情" size="420px">
+    <!-- 课堂档案抽屉 -->
+    <el-drawer v-model="detailVisible" title="课堂档案" size="480px">
       <template v-if="current">
-        <el-descriptions :column="1" border size="small">
+        <el-descriptions :column="1" border size="small" title="基本信息">
+          <el-descriptions-item label="课堂编号">{{ current.lessonNo }}</el-descriptions-item>
           <el-descriptions-item label="教师">{{ current.teacher }}</el-descriptions-item>
           <el-descriptions-item label="学生">{{ current.student }}</el-descriptions-item>
           <el-descriptions-item label="课程">{{ current.course }}</el-descriptions-item>
@@ -67,6 +77,37 @@
           <el-descriptions-item label="完成状态">
             <span class="status-tag" :style="tagStyle(current.finishStatus)">{{ current.finishStatus }}</span>
           </el-descriptions-item>
+        </el-descriptions>
+
+        <el-descriptions :column="1" border size="small" title="会议信息" class="drawer-section">
+          <el-descriptions-item label="授课方式">{{ current.method }}</el-descriptions-item>
+          <el-descriptions-item label="会议号">{{ current.meetingId }}</el-descriptions-item>
+        </el-descriptions>
+
+        <el-descriptions :column="1" border size="small" title="课堂记录" class="drawer-section">
+          <template v-if="current.record">
+            <el-descriptions-item label="本节内容">{{ current.record.content }}</el-descriptions-item>
+            <el-descriptions-item label="课堂表现">
+              <el-rate :model-value="current.record.rating" disabled />
+            </el-descriptions-item>
+            <el-descriptions-item label="老师点评">{{ current.record.comment }}</el-descriptions-item>
+            <el-descriptions-item label="布置作业">{{ current.record.homework }}</el-descriptions-item>
+          </template>
+          <el-descriptions-item v-else label="课堂记录">
+            <span class="empty-text">教师尚未填写</span>
+          </el-descriptions-item>
+        </el-descriptions>
+
+        <el-descriptions :column="1" border size="small" title="资料与报告" class="drawer-section">
+          <el-descriptions-item label="课堂资料">
+            <template v-if="current.materials.length">
+              <div v-for="(m, i) in current.materials" :key="i">{{ m }}</div>
+            </template>
+            <span v-else class="empty-text">暂无资料</span>
+          </el-descriptions-item>
+          <el-descriptions-item label="学习报告">
+            <span class="status-tag" :style="tagStyle(current.reportStatus === '已生成' ? '已完成' : '未开始')">{{ current.reportStatus }}</span>
+          </el-descriptions-item>
           <el-descriptions-item label="课后反馈">{{ current.feedback || '暂无反馈' }}</el-descriptions-item>
         </el-descriptions>
       </template>
@@ -75,30 +116,57 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { lessons, lessonTagMap } from '@/mock/teaching'
+import { lessonTagMap } from '@/mock/teaching'
+import { teachingApi } from '@/api'
 
-const list = ref(lessons.map((l) => ({ ...l })))
+type LessonRow = Record<string, any>
+
+const list = ref<LessonRow[]>([])
+const total = ref(0)
+const page = ref(1)
+const pageSize = 10
+const loading = ref(false)
 const keyword = ref('')
 const signFilter = ref('')
 const finishFilter = ref('')
 
-const filteredList = computed(() =>
-  list.value.filter((l) => {
-    const kw = keyword.value.trim()
-    if (kw && !l.teacher.includes(kw) && !l.student.includes(kw) && !l.course.includes(kw)) return false
-    if (signFilter.value && l.signStatus !== signFilter.value) return false
-    if (finishFilter.value && l.finishStatus !== finishFilter.value) return false
-    return true
-  })
-)
+const loadData = async () => {
+  loading.value = true
+  try {
+    const data = await teachingApi.lessons({
+      page: page.value,
+      pageSize,
+      keyword: keyword.value.trim() || undefined,
+      signStatus: signFilter.value || undefined,
+      finishStatus: finishFilter.value || undefined
+    })
+    list.value = data.list
+    total.value = data.total
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(loadData)
+
+const onSearch = () => {
+  page.value = 1
+  loadData()
+}
+
+const onPageChange = (p: number) => {
+  page.value = p
+  loadData()
+}
 
 const resetFilter = () => {
   keyword.value = ''
   signFilter.value = ''
   finishFilter.value = ''
+  onSearch()
 }
 
 const tagStyle = (status: string) => {
@@ -108,8 +176,8 @@ const tagStyle = (status: string) => {
 
 // 详情
 const detailVisible = ref(false)
-const current = ref<(typeof lessons)[number] | null>(null)
-const openDetail = (row: (typeof lessons)[number]) => {
+const current = ref<LessonRow | null>(null)
+const openDetail = (row: LessonRow) => {
   current.value = row
   detailVisible.value = true
 }
@@ -147,6 +215,10 @@ const openDetail = (row: (typeof lessons)[number]) => {
 
 .empty-text {
   color: #c0c4cc;
+}
+
+.drawer-section {
+  margin-top: 20px;
 }
 
 .pager-wrap {

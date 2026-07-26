@@ -25,20 +25,20 @@
         <el-icon class="header-icon" :size="19"><Message /></el-icon>
       </el-badge>
 
-      <el-dropdown trigger="click">
+      <el-dropdown trigger="click" @command="onCommand">
         <div class="header-admin">
           <el-avatar :size="36" src="https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png" />
           <div class="admin-info">
-            <div class="admin-name">管理员</div>
-            <div class="admin-role">超级管理员</div>
+            <div class="admin-name">{{ admin?.name || '管理员' }}</div>
+            <div class="admin-role">{{ admin?.role || '—' }}</div>
           </div>
           <el-icon :size="12" color="#909399"><ArrowDown /></el-icon>
         </div>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item>个人中心</el-dropdown-item>
-            <el-dropdown-item>修改密码</el-dropdown-item>
-            <el-dropdown-item divided>退出登录</el-dropdown-item>
+            <el-dropdown-item command="profile">个人中心</el-dropdown-item>
+            <el-dropdown-item command="password">修改密码</el-dropdown-item>
+            <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -47,8 +47,33 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { authApi } from '@/api'
+import { getAdmin, clearAuth } from '@/api/request'
+
 defineProps<{ collapsed: boolean }>()
 defineEmits<{ (e: 'toggle'): void }>()
+
+const router = useRouter()
+const admin = ref(getAdmin())
+
+const onCommand = async (command: string) => {
+  if (command !== 'logout') {
+    ElMessage.info('功能开发中')
+    return
+  }
+  await ElMessageBox.confirm('确定退出登录吗？', '提示', { type: 'warning' })
+  try {
+    await authApi.logout()
+  } catch {
+    // token 已失效也照常清理本地登录态
+  }
+  clearAuth()
+  ElMessage.success('已退出登录')
+  router.push('/login')
+}
 </script>
 
 <style scoped>

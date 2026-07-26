@@ -76,10 +76,11 @@ INSERT INTO sys_menu (id, parent_id, name, path, sort, status) VALUES
 (41, 4, '订单管理', '/order/list', 1, '启用'),
 (42, 4, '评价管理', '/order/review', 2, '启用'),
 (43, 4, '退款管理', '/order/refund', 3, '启用'),
-(5, 0, '教学管理', '/teaching', 5, '启用'),
-(51, 5, '上课管理', '/teaching/lesson', 1, '启用'),
-(52, 5, '课表管理', '/teaching/schedule', 2, '启用'),
-(53, 5, '学习报告', '/teaching/report', 3, '启用'),
+(5, 0, '课堂管理', '/teaching', 5, '启用'),
+(51, 5, '课堂管理', '/teaching/lesson', 1, '启用'),
+(54, 5, '作业管理', '/teaching/homework', 2, '启用'),
+(52, 5, '课表管理', '/teaching/schedule', 3, '启用'),
+(53, 5, '学习报告', '/teaching/report', 4, '启用'),
 (6, 0, '财务管理', '/finance', 6, '启用'),
 (61, 6, '收入管理', '/finance/income', 1, '启用'),
 (62, 6, '提现管理', '/finance/withdraw', 2, '启用'),
@@ -457,28 +458,59 @@ INSERT INTO refund (id, refund_no, order_no, user_name, teacher, course, amount,
 (5, 'TK202405190004', 'DD202405170015', '陈爸爸', '陈老师', '高中物理竞赛辅导', '¥360.00', '教师临时有事无法授课，协商退款', '2024-05-19 10:15:50', '已退款', '');
 
 -- ============================================================
--- 教学管理：上课记录 / 排课 / 学习报告
+-- 课堂管理：课堂记录 / 作业 / 排课 / 学习报告
 -- ============================================================
 DROP TABLE IF EXISTS lesson;
 CREATE TABLE lesson (
   id            BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '记录ID',
+  lesson_no     VARCHAR(32)  DEFAULT '' COMMENT '课堂编号',
   teacher       VARCHAR(64)  DEFAULT '' COMMENT '教师',
   student       VARCHAR(64)  DEFAULT '' COMMENT '学生',
   course        VARCHAR(128) DEFAULT '' COMMENT '课程',
   class_time    VARCHAR(64)  DEFAULT '' COMMENT '课程时间',
+  method        VARCHAR(32)  DEFAULT '腾讯会议' COMMENT '授课方式',
+  meeting_id    VARCHAR(32)  DEFAULT '' COMMENT '腾讯会议号',
   sign_status   VARCHAR(16)  DEFAULT '待上课' COMMENT '签到状态:已签到/未签到/待上课',
   finish_status VARCHAR(16)  DEFAULT '未开始' COMMENT '完成情况:已完成/进行中/未开始/已取消',
-  feedback      VARCHAR(500) DEFAULT '' COMMENT '教学反馈'
-) COMMENT '上课记录';
+  feedback      VARCHAR(500) DEFAULT '' COMMENT '教学反馈',
+  record        JSON COMMENT '课堂记录{content,rating,comment,homework}',
+  materials     JSON COMMENT '课堂资料文件名列表',
+  report_status VARCHAR(16)  DEFAULT '未生成' COMMENT '学习报告状态:已生成/未生成'
+) COMMENT '课堂记录';
 
-INSERT INTO lesson (id, teacher, student, course, class_time, sign_status, finish_status, feedback) VALUES
-(1, '李老师', '张小明', '高中数学一对一辅导', '2024-05-23 19:00-20:00', '已签到', '已完成', '本节课完成导数单调性专题，掌握情况良好，课后需巩固含参讨论题型。'),
-(2, '王老师', '王小红', '初中英语提升班', '2024-05-23 18:00-19:00', '已签到', '已完成', '完成宾语从句语法讲解，随堂练习正确率85%，口语表达有进步。'),
-(3, '张老师', '李小刚', '小学数学思维训练', '2024-05-23 17:00-18:00', '已签到', '进行中', ''),
-(4, '陈老师', '刘小花', '高中物理竞赛辅导', '2024-05-23 16:00-17:00', '已签到', '已完成', '完成动量守恒专题训练，综合题正确率提升，建议加练碰撞模型。'),
-(5, '刘老师', '赵小强', '初中语文阅读写作', '2024-05-23 15:00-16:00', '未签到', '已取消', '学生临时请假，课程已取消并协商补课时间。'),
-(6, '李老师', '吴小兰', '高中数学一对一辅导', '2024-05-24 19:00-21:00', '待上课', '未开始', ''),
-(7, '王老师', '陈小美', '初中英语提升班', '2024-05-24 18:00-19:00', '待上课', '未开始', '');
+INSERT INTO lesson (id, lesson_no, teacher, student, course, class_time, method, meeting_id, sign_status, finish_status, feedback, record, materials, report_status) VALUES
+(1, 'LS20240523001', '李老师', '张小明', '高中数学一对一辅导', '2024-05-23 19:00-20:00', '腾讯会议', '826 3391 5027', '已签到', '已完成', '本节课完成导数单调性专题，掌握情况良好，课后需巩固含参讨论题型。',
+ '{"content":"导数单调性专题","rating":5,"comment":"掌握：导数单调性；需加强：含参讨论","homework":"完成P45 第1~8题"}', '["导数专题讲义.pdf","课堂练习.doc"]', '已生成'),
+(2, 'LS20240523002', '王老师', '王小红', '初中英语提升班', '2024-05-23 18:00-19:00', '腾讯会议', '511 8027 4436', '已签到', '已完成', '完成宾语从句语法讲解，随堂练习正确率85%，口语表达有进步。',
+ '{"content":"宾语从句语法","rating":4,"comment":"掌握：宾语从句；需加强：长难句分析","homework":"背诵单元词汇并完成练习册P12"}', '["宾语从句讲义.pdf"]', '已生成'),
+(3, 'LS20240523003', '张老师', '李小刚', '小学数学思维训练', '2024-05-23 17:00-18:00', '腾讯会议', '905 2214 8873', '已签到', '进行中', '', NULL, '["思维训练题卡.pdf"]', '未生成'),
+(4, 'LS20240523004', '陈老师', '刘小花', '高中物理竞赛辅导', '2024-05-23 16:00-17:00', '腾讯会议', '337 6650 1298', '已签到', '已完成', '完成动量守恒专题训练，综合题正确率提升，建议加练碰撞模型。',
+ '{"content":"动量守恒专题","rating":5,"comment":"掌握：动量守恒；需加强：碰撞模型","homework":"完成竞赛真题卷第三套"}', '["动量专题讲义.pdf","竞赛真题卷.pdf"]', '已生成'),
+(5, 'LS20240523005', '刘老师', '赵小强', '初中语文阅读写作', '2024-05-23 15:00-16:00', '腾讯会议', '442 9083 7712', '未签到', '已取消', '学生临时请假，课程已取消并协商补课时间。', NULL, '[]', '未生成'),
+(6, 'LS20240524001', '李老师', '吴小兰', '高中数学一对一辅导', '2024-05-24 19:00-21:00', '腾讯会议', '618 5520 9034', '待上课', '未开始', '', NULL, '["函数讲义.pdf"]', '未生成'),
+(7, 'LS20240524002', '王老师', '陈小美', '初中英语提升班', '2024-05-24 18:00-19:00', '腾讯会议', '750 1146 2289', '待上课', '未开始', '', NULL, '[]', '未生成');
+
+DROP TABLE IF EXISTS homework;
+CREATE TABLE homework (
+  id            BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '作业ID',
+  lesson_no     VARCHAR(32)  DEFAULT '' COMMENT '关联课堂编号',
+  course        VARCHAR(128) DEFAULT '' COMMENT '课程',
+  student       VARCHAR(64)  DEFAULT '' COMMENT '学生',
+  teacher       VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  requirement   VARCHAR(500) DEFAULT '' COMMENT '作业要求',
+  submit_time   VARCHAR(32)  DEFAULT '' COMMENT '提交时间',
+  submit_status VARCHAR(16)  DEFAULT '未提交' COMMENT '提交状态:已提交/未提交',
+  review_status VARCHAR(16)  DEFAULT '待批改' COMMENT '批改状态:已批改/待批改',
+  attachments   JSON COMMENT '提交附件文件名列表',
+  remark        VARCHAR(500) DEFAULT '' COMMENT '批改批语'
+) COMMENT '课后作业';
+
+INSERT INTO homework (id, lesson_no, course, student, teacher, requirement, submit_time, submit_status, review_status, attachments, remark) VALUES
+(1, 'LS20240523001', '高中数学一对一辅导', '张小明', '李老师', '完成P45 第1~8题，拍照上传', '2024-05-23 21:40', '已提交', '已批改', '["作业照片_1.jpg","作业照片_2.jpg"]', '整体完成质量高，第6题解法可以更简洁，已标注。'),
+(2, 'LS20240523002', '初中英语提升班', '王小红', '王老师', '背诵单元词汇并完成练习册P12', '2024-05-23 22:05', '已提交', '待批改', '["练习册P12.pdf"]', ''),
+(3, 'LS20240523004', '高中物理竞赛辅导', '刘小花', '陈老师', '完成竞赛真题卷第三套', '', '未提交', '待批改', '[]', ''),
+(4, 'LS20240522001', '初中英语提升班', '陈小美', '王老师', '完成阅读理解专项练习A、B篇', '2024-05-22 21:15', '已提交', '已批改', '["阅读练习.pdf"]', 'A篇全对，B篇长难句理解有偏差，已附详解。'),
+(5, 'LS20240521001', '小学数学思维训练', '周小杰', '张老师', '完成思维训练题卡第5组', '2024-05-21 20:30', '已提交', '已批改', '["题卡第5组.jpg"]', '全部正确，思路清晰，继续保持。');
 
 DROP TABLE IF EXISTS schedule;
 CREATE TABLE schedule (

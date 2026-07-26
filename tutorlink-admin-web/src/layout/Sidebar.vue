@@ -95,10 +95,11 @@ const menuGroups = [
     ]
   },
   {
-    title: '教学管理',
+    title: '课堂管理',
     icon: 'Reading',
     children: [
-      { path: '/teaching/lesson', title: '上课管理', icon: 'VideoCamera' },
+      { path: '/teaching/lesson', title: '课堂管理', icon: 'VideoCamera' },
+      { path: '/teaching/homework', title: '作业管理', icon: 'EditPen' },
       { path: '/teaching/schedule', title: '课表管理', icon: 'Calendar' },
       { path: '/teaching/report', title: '学习报告', icon: 'DataAnalysis' }
     ]

@@ -3,16 +3,20 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import * as echarts from 'echarts'
-import { tradeTrend } from '@/mock/dashboard'
+
+const props = defineProps<{ data?: { dates: string[]; values: number[] } | null }>()
 
 const chartRef = ref<HTMLDivElement>()
 let chart: echarts.ECharts | null = null
 
 const render = () => {
   if (!chartRef.value) return
-  chart = echarts.init(chartRef.value)
+  const tradeTrend = props.data || { dates: [], values: [] }
+  if (!chart) {
+    chart = echarts.init(chartRef.value)
+  }
   chart.setOption({
     tooltip: {
       trigger: 'axis',
@@ -68,6 +72,8 @@ const render = () => {
 }
 
 const resize = () => chart?.resize()
+
+watch(() => props.data, () => render(), { deep: true })
 
 onMounted(() => {
   render()

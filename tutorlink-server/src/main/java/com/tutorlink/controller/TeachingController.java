@@ -6,9 +6,11 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tutorlink.common.BizException;
 import com.tutorlink.common.PageResult;
 import com.tutorlink.common.Result;
+import com.tutorlink.entity.Homework;
 import com.tutorlink.entity.Lesson;
 import com.tutorlink.entity.Report;
 import com.tutorlink.entity.Schedule;
+import com.tutorlink.mapper.HomeworkMapper;
 import com.tutorlink.mapper.LessonMapper;
 import com.tutorlink.mapper.ReportMapper;
 import com.tutorlink.mapper.ScheduleMapper;
@@ -22,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 教学管理：上课记录 / 课表排课 / 学习报告
+ * 课堂管理：课堂记录 / 作业 / 课表排课 / 学习报告
  */
 @RestController
 @RequestMapping("/teaching")
@@ -32,13 +34,15 @@ public class TeachingController {
     @Resource
     private LessonMapper lessonMapper;
     @Resource
+    private HomeworkMapper homeworkMapper;
+    @Resource
     private ScheduleMapper scheduleMapper;
     @Resource
     private ReportMapper reportMapper;
     @Resource
     private OpLogService opLogService;
 
-    // ==================== 上课管理 ====================
+    // ==================== 课堂管理 ====================
 
     @GetMapping("/lessons")
     public Result<PageResult<Lesson>> lessons(@RequestParam(defaultValue = "1") long page,
@@ -58,12 +62,44 @@ public class TeachingController {
         return Result.ok(PageResult.of(lessonMapper.selectPage(new Page<>(page, pageSize), qw)));
     }
 
-    /** 编辑上课记录（签到状态/完成情况/教学反馈） */
+    /** 编辑课堂记录（签到状态/完成情况/教学反馈） */
     @PutMapping("/lessons/{id}")
     public Result<Void> updateLesson(@PathVariable Long id, @RequestBody Lesson lesson) {
-        requireExist(lessonMapper.selectById(id), "上课记录不存在");
+        requireExist(lessonMapper.selectById(id), "课堂记录不存在");
         lesson.setId(id);
         lessonMapper.updateById(lesson);
+        return Result.ok();
+    }
+
+    // ==================== 作业管理 ====================
+
+    @GetMapping("/homeworks")
+    public Result<PageResult<Homework>> homeworks(@RequestParam(defaultValue = "1") long page,
+                                                  @RequestParam(defaultValue = "10") long pageSize,
+                                                  @RequestParam(required = false) String keyword,
+                                                  @RequestParam(required = false) String submitStatus,
+                                                  @RequestParam(required = false) String reviewStatus) {
+        LambdaQueryWrapper<Homework> qw = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(keyword)) {
+            qw.and(w -> w.like(Homework::getTeacher, keyword)
+                    .or().like(Homework::getStudent, keyword)
+                    .or().like(Homework::getCourse, keyword)
+                    .or().like(Homework::getLessonNo, keyword));
+        }
+        qw.eq(StringUtils.hasText(submitStatus), Homework::getSubmitStatus, submitStatus)
+                .eq(StringUtils.hasText(reviewStatus), Homework::getReviewStatus, reviewStatus)
+                .orderByAsc(Homework::getId);
+        return Result.ok(PageResult.of(homeworkMapper.selectPage(new Page<>(page, pageSize), qw)));
+    }
+
+    /** 批改作业（写入批语并置为已批改） */
+    @PutMapping("/homeworks/{id}")
+    public Result<Void> reviewHomework(@PathVariable Long id, @RequestBody Homework homework) {
+        Homework exist = requireExist(homeworkMapper.selectById(id), "作业记录不存在");
+        exist.setReviewStatus("已批改");
+        exist.setRemark(homework.getRemark() == null ? "" : homework.getRemark());
+        homeworkMapper.updateById(exist);
+        opLogService.record("作业管理", "批改作业（" + exist.getLessonNo() + " " + exist.getStudent() + "）");
         return Result.ok();
     }
 

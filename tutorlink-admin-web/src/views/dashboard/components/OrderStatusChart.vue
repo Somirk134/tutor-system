@@ -13,20 +13,33 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import * as echarts from 'echarts'
-import { orderStatus } from '@/mock/dashboard'
+
+interface StatusItem {
+  name: string
+  value: number
+  percent: string
+  color: string
+}
+
+const props = defineProps<{ data?: StatusItem[] | null }>()
+
+const orderStatus = computed<StatusItem[]>(() => props.data || [])
 
 const chartRef = ref<HTMLDivElement>()
 let chart: echarts.ECharts | null = null
 
 const render = () => {
   if (!chartRef.value) return
-  chart = echarts.init(chartRef.value)
+  const total = orderStatus.value.reduce((sum, item) => sum + item.value, 0)
+  if (!chart) {
+    chart = echarts.init(chartRef.value)
+  }
   chart.setOption({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     title: {
-      text: '28,594',
+      text: total.toLocaleString(),
       subtext: '订单总数',
       left: 'center',
       top: '38%',
@@ -40,7 +53,7 @@ const render = () => {
         avoidLabelOverlap: false,
         label: { show: false },
         labelLine: { show: false },
-        data: orderStatus.map((item) => ({
+        data: orderStatus.value.map((item) => ({
           name: item.name,
           value: item.value,
           itemStyle: { color: item.color }
@@ -51,6 +64,8 @@ const render = () => {
 }
 
 const resize = () => chart?.resize()
+
+watch(() => props.data, () => render(), { deep: true })
 
 onMounted(() => {
   render()

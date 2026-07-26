@@ -65,6 +65,16 @@ public class UserController {
         return Result.ok(studentMapper.selectById(id));
     }
 
+    /** 编辑学生基础信息 */
+    @PutMapping("/students/{id}")
+    public Result<Void> updateStudent(@PathVariable Long id, @RequestBody Student student) {
+        requireExist(studentMapper.selectById(id), "学生不存在");
+        student.setId(id);
+        studentMapper.updateById(student);
+        opLogService.record("学生管理", "编辑学生信息（" + student.getNickname() + "）");
+        return Result.ok();
+    }
+
     /** 启用/禁用 */
     @PutMapping("/students/{id}/status")
     public Result<Void> studentStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
@@ -103,6 +113,16 @@ public class UserController {
         return Result.ok(parentMapper.selectById(id));
     }
 
+    /** 编辑家长基础信息 */
+    @PutMapping("/parents/{id}")
+    public Result<Void> updateParent(@PathVariable Long id, @RequestBody Parent parent) {
+        requireExist(parentMapper.selectById(id), "家长不存在");
+        parent.setId(id);
+        parentMapper.updateById(parent);
+        opLogService.record("家长管理", "编辑家长信息（" + parent.getNickname() + "）");
+        return Result.ok();
+    }
+
     @PutMapping("/parents/{id}/status")
     public Result<Void> parentStatus(@PathVariable Long id, @RequestBody Map<String, String> body) {
         Parent parent = requireExist(parentMapper.selectById(id), "家长不存在");
@@ -138,6 +158,16 @@ public class UserController {
     @GetMapping("/teachers/{id}")
     public Result<Teacher> teacherDetail(@PathVariable Long id) {
         return Result.ok(teacherMapper.selectById(id));
+    }
+
+    /** 编辑教师基础信息 */
+    @PutMapping("/teachers/{id}")
+    public Result<Void> updateTeacher(@PathVariable Long id, @RequestBody Teacher teacher) {
+        requireExist(teacherMapper.selectById(id), "教师不存在");
+        teacher.setId(id);
+        teacherMapper.updateById(teacher);
+        opLogService.record("教师管理", "编辑教师信息（" + teacher.getName() + "）");
+        return Result.ok();
     }
 
     @DeleteMapping("/teachers/{id}")

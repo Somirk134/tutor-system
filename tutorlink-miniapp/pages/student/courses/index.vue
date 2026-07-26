@@ -31,7 +31,7 @@
       </view>
       <view class="flex-between course__foot">
         <text class="t-sub">{{ c.place }}</text>
-        <view class="course__btn" :class="{ gray: c.done }">{{ c.action }}</view>
+        <view class="course__btn" :class="{ gray: c.done }" @click="go(c.url)">{{ c.action }}</view>
       </view>
     </view>
 
@@ -54,7 +54,8 @@ export default {
           place: '线上授课',
           status: '待上课',
           statusColor: '#2B4ACB',
-          action: '进入教室'
+          action: '进入课程',
+          url: '/pages/student/lesson-space/index'
         },
         {
           name: '初中英语一对一辅导',
@@ -64,7 +65,8 @@ export default {
           place: '线上授课',
           status: '上课中',
           statusColor: '#1DB380',
-          action: '继续上课'
+          action: '继续上课',
+          url: '/pages/student/lesson-space/index'
         },
         {
           name: '高考物理冲刺班',
@@ -74,10 +76,16 @@ export default {
           place: '线下 · 海淀校区',
           status: '已完成',
           statusColor: '#8A94A6',
-          action: '查看回放',
+          action: '查看记录',
+          url: '/pages/student/lesson-space/index?state=finished',
           done: true
         }
       ]
+    }
+  },
+  methods: {
+    go(url) {
+      if (url) uni.navigateTo({ url })
     }
   }
 }
