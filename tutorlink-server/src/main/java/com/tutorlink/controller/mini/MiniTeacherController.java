@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.tutorlink.common.BizException;
 import com.tutorlink.common.Result;
 import com.tutorlink.entity.Course;
+import com.tutorlink.entity.CourseAudit;
 import com.tutorlink.entity.Homework;
 import com.tutorlink.entity.Lesson;
 import com.tutorlink.entity.Message;
@@ -12,6 +13,7 @@ import com.tutorlink.entity.Review;
 import com.tutorlink.entity.Student;
 import com.tutorlink.entity.Teacher;
 import com.tutorlink.entity.WxUserIdentity;
+import com.tutorlink.mapper.CourseAuditMapper;
 import com.tutorlink.mapper.CourseMapper;
 import com.tutorlink.mapper.HomeworkMapper;
 import com.tutorlink.mapper.LessonMapper;
@@ -58,6 +60,8 @@ public class MiniTeacherController {
     private StudentMapper studentMapper;
     @Resource
     private CourseMapper courseMapper;
+    @Resource
+    private CourseAuditMapper courseAuditMapper;
     @Resource
     private LessonMapper lessonMapper;
     @Resource
@@ -213,6 +217,21 @@ public class MiniTeacherController {
         course.setTags(new ArrayList<>());
         course.setOutline(new ArrayList<>());
         courseMapper.insert(course);
+
+        // 同步写入审核表，进入管理后台课程审核流；审核通过后按课程名同步上线
+        CourseAudit audit = new CourseAudit();
+        audit.setName(name);
+        audit.setTeacher(teacher.getName());
+        audit.setSubject(course.getSubject());
+        audit.setGrade(course.getGrade());
+        audit.setPrice(course.getPrice());
+        audit.setHours(0);
+        audit.setIntro(course.getIntro());
+        audit.setCover("");
+        audit.setSubmitTime(course.getPublishTime());
+        audit.setStatus("待审核");
+        audit.setRemark("");
+        courseAuditMapper.insert(audit);
         return Result.ok(course.getId());
     }
 
