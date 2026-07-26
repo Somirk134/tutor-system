@@ -1,0 +1,38 @@
+server:
+  port: 8080
+  servlet:
+    # 接口统一前缀，controller 内路径无需再写 /api/admin
+    context-path: /api/admin
+
+spring:
+  application:
+    name: tutorlink-server
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/tutorlink?useUnicode=true&characterEncoding=utf8mb4&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: root
+    password: "root"
+  # Redis（可选）：本机启动 Redis 后取消注释即可，未配置时会话走 JVM 内存，可正常运行
+  # data:
+  #   redis:
+  #     host: localhost
+  #     port: 6379
+  #     password:
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+
+# Sa-Token 配置
+sa-token:
+  token-name: satoken
+  # token 有效期 7 天（秒）
+  timeout: 604800
+  active-timeout: -1
+  is-concurrent: true
+  is-share: true
+  token-style: uuid
+  is-log: false

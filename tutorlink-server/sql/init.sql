@@ -1,0 +1,739 @@
+-- ============================================================
+-- TutorLink 家教平台 Web 管理端 数据库初始化脚本
+-- MySQL 8.0+ / 字符集 utf8mb4
+-- 初始化数据与 tutorlink-admin-web/src/mock 保持一致
+-- 执行方式：mysql -uroot -p < sql/init.sql
+-- ============================================================
+CREATE DATABASE IF NOT EXISTS tutorlink DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE tutorlink;
+
+SET NAMES utf8mb4;
+
+-- ============================================================
+-- 系统管理
+-- ============================================================
+DROP TABLE IF EXISTS sys_admin;
+CREATE TABLE sys_admin (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '管理员ID',
+  username    VARCHAR(64)  NOT NULL UNIQUE COMMENT '登录账号',
+  password    VARCHAR(64)  NOT NULL COMMENT '密码(MD5)',
+  name        VARCHAR(64)  NOT NULL COMMENT '姓名',
+  role_id     BIGINT       NOT NULL COMMENT '角色ID',
+  phone       VARCHAR(32)  DEFAULT '' COMMENT '手机号(脱敏)',
+  last_login  VARCHAR(32)  DEFAULT '' COMMENT '最后登录时间',
+  status      VARCHAR(16)  DEFAULT '启用' COMMENT '状态:启用/禁用'
+) COMMENT '管理员';
+
+-- 初始密码统一为 admin123
+INSERT INTO sys_admin (id, username, password, name, role_id, phone, last_login, status) VALUES
+(1, 'admin',      '0192023a7bbd73250516f069df18b500', '管理员', 1, '138****0000', '2024-05-23 08:30:15', '启用'),
+(2, 'operator01', '0192023a7bbd73250516f069df18b500', '张运营', 2, '139****1122', '2024-05-23 09:12:40', '启用'),
+(3, 'auditor01',  '0192023a7bbd73250516f069df18b500', '李审核', 3, '137****3344', '2024-05-22 17:45:22', '启用'),
+(4, 'service01',  '0192023a7bbd73250516f069df18b500', '王客服', 4, '136****5566', '2024-05-23 10:05:38', '启用'),
+(5, 'finance01',  '0192023a7bbd73250516f069df18b500', '赵财务', 5, '135****7788', '2024-05-22 16:20:11', '启用'),
+(6, 'analyst01',  '0192023a7bbd73250516f069df18b500', '钱分析', 6, '188****9900', '2024-05-20 14:33:56', '禁用');
+
+DROP TABLE IF EXISTS sys_role;
+CREATE TABLE sys_role (
+  id           BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '角色ID',
+  name         VARCHAR(64) NOT NULL COMMENT '角色名称',
+  code         VARCHAR(64) NOT NULL UNIQUE COMMENT '角色编码',
+  `desc`       VARCHAR(255) DEFAULT '' COMMENT '角色描述',
+  member_count INT DEFAULT 0 COMMENT '成员数量',
+  permissions  JSON COMMENT '权限名称列表(展示用)',
+  perms        JSON COMMENT '权限编码列表(鉴权用,*为全部)'
+) COMMENT '角色(RBAC)';
+
+INSERT INTO sys_role (id, name, code, `desc`, member_count, permissions, perms) VALUES
+(1, '超级管理员', 'SUPER_ADMIN', '拥有全部权限',       1, '["全部权限"]', '["*"]'),
+(2, '运营管理员', 'OPERATOR',    '用户、课程、订单运营', 3, '["用户管理","课程管理","订单管理","内容管理"]', '["dashboard","user","course","order","content","teaching"]'),
+(3, '教师审核员', 'AUDITOR',     '教师认证审核',        2, '["教师管理","课程审核"]', '["dashboard","user","course"]'),
+(4, '客服人员',   'SERVICE',     '投诉处理',            4, '["订单管理","评价管理","退款管理"]', '["dashboard","order"]'),
+(5, '财务人员',   'FINANCE',     '资金管理',            2, '["财务管理","提现管理","账单明细"]', '["dashboard","finance"]'),
+(6, '数据分析员', 'ANALYST',     '数据查看',            1, '["数据概览"]', '["dashboard"]');
+
+DROP TABLE IF EXISTS sys_menu;
+CREATE TABLE sys_menu (
+  id        BIGINT PRIMARY KEY COMMENT '菜单ID',
+  parent_id BIGINT DEFAULT 0 COMMENT '父级ID(0为顶级)',
+  name      VARCHAR(64) NOT NULL COMMENT '菜单名称',
+  path      VARCHAR(128) DEFAULT '' COMMENT '路由路径',
+  sort      INT DEFAULT 0 COMMENT '排序',
+  status    VARCHAR(16) DEFAULT '启用' COMMENT '状态:启用/停用'
+) COMMENT '菜单';
+
+INSERT INTO sys_menu (id, parent_id, name, path, sort, status) VALUES
+(1, 0, '数据概览', '/dashboard', 1, '启用'),
+(2, 0, '用户管理', '/user', 2, '启用'),
+(21, 2, '学生管理', '/user/student', 1, '启用'),
+(22, 2, '家长管理', '/user/parent', 2, '启用'),
+(23, 2, '教师管理', '/user/teacher', 3, '启用'),
+(3, 0, '课程管理', '/course', 3, '启用'),
+(31, 3, '课程管理', '/course/list', 1, '启用'),
+(32, 3, '课程分类', '/course/category', 2, '启用'),
+(33, 3, '课程审核', '/course/audit', 3, '启用'),
+(4, 0, '订单管理', '/order', 4, '启用'),
+(41, 4, '订单管理', '/order/list', 1, '启用'),
+(42, 4, '评价管理', '/order/review', 2, '启用'),
+(43, 4, '退款管理', '/order/refund', 3, '启用'),
+(5, 0, '教学管理', '/teaching', 5, '启用'),
+(51, 5, '上课管理', '/teaching/lesson', 1, '启用'),
+(52, 5, '课表管理', '/teaching/schedule', 2, '启用'),
+(53, 5, '学习报告', '/teaching/report', 3, '启用'),
+(6, 0, '财务管理', '/finance', 6, '启用'),
+(61, 6, '收入管理', '/finance/income', 1, '启用'),
+(62, 6, '提现管理', '/finance/withdraw', 2, '启用'),
+(63, 6, '账单明细', '/finance/bill', 3, '启用'),
+(7, 0, '内容管理', '/content', 7, '启用'),
+(71, 7, '公告管理', '/content/notice', 1, '启用'),
+(72, 7, '轮播图管理', '/content/banner', 2, '启用'),
+(73, 7, '推荐中心', '/content/recommend', 3, '启用'),
+(8, 0, '角色权限', '/system/role', 8, '启用'),
+(9, 0, '系统设置', '/system/setting', 9, '启用');
+
+DROP TABLE IF EXISTS sys_operation_log;
+CREATE TABLE sys_operation_log (
+  id       BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '日志ID',
+  operator VARCHAR(64)  NOT NULL COMMENT '操作人',
+  module   VARCHAR(64)  NOT NULL COMMENT '模块',
+  action   VARCHAR(255) NOT NULL COMMENT '操作内容',
+  ip       VARCHAR(64)  DEFAULT '' COMMENT 'IP地址',
+  time     VARCHAR(32)  DEFAULT '' COMMENT '操作时间'
+) COMMENT '操作日志';
+
+INSERT INTO sys_operation_log (id, operator, module, action, ip, time) VALUES
+(1, '管理员', '教师管理', '通过教师认证审核（孙老师）', '192.168.1.100', '2024-05-23 10:35:20'),
+(2, '李审核', '课程审核', '通过课程审核（初中物理实验专题）', '192.168.1.105', '2024-05-23 10:12:08'),
+(3, '赵财务', '提现管理', '审核通过提现申请（TX202405220005）', '192.168.1.110', '2024-05-23 09:48:33'),
+(4, '张运营', '公告管理', '发布公告（暑期课程优惠活动预告）', '192.168.1.102', '2024-05-23 09:05:17'),
+(5, '王客服', '退款管理', '同意退款申请（TK202405210002）', '192.168.1.108', '2024-05-22 18:22:45'),
+(6, '管理员', '角色权限', '编辑角色权限（运营管理员）', '192.168.1.100', '2024-05-22 16:40:52'),
+(7, '张运营', '轮播图管理', '下线轮播图（物理竞赛冲刺营）', '192.168.1.102', '2024-05-22 14:15:30'),
+(8, '管理员', '系统设置', '修改平台服务费率（18% -> 20%）', '192.168.1.100', '2024-05-20 10:02:11');
+
+DROP TABLE IF EXISTS sys_setting;
+CREATE TABLE sys_setting (
+  id                   BIGINT PRIMARY KEY COMMENT '固定为1',
+  platform_name        VARCHAR(128) DEFAULT '' COMMENT '平台名称',
+  platform_logo        VARCHAR(255) DEFAULT '' COMMENT '平台Logo',
+  service_phone        VARCHAR(32)  DEFAULT '' COMMENT '客服电话',
+  service_time         VARCHAR(64)  DEFAULT '' COMMENT '客服时间',
+  service_fee_rate     INT          DEFAULT 0 COMMENT '平台服务费率(%)',
+  withdraw_min         INT          DEFAULT 0 COMMENT '最低提现金额(元)',
+  withdraw_fee_rate    DECIMAL(5,2) DEFAULT 0 COMMENT '提现手续费率(%)',
+  auto_confirm_days    INT          DEFAULT 0 COMMENT '自动确认天数',
+  refund_audit_days    INT          DEFAULT 0 COMMENT '退款审核天数',
+  teacher_audit_notice TINYINT(1)   DEFAULT 1 COMMENT '教师审核通知',
+  course_audit_notice  TINYINT(1)   DEFAULT 1 COMMENT '课程审核通知',
+  order_notice         TINYINT(1)   DEFAULT 1 COMMENT '订单通知',
+  maintenance_mode     TINYINT(1)   DEFAULT 0 COMMENT '维护模式'
+) COMMENT '系统设置';
+
+INSERT INTO sys_setting VALUES
+(1, 'TutorLink 家教平台', 'logo.png', '400-888-6666', '9:00-21:00', 20, 100, 0.6, 3, 2, 1, 1, 1, 0);
+
+-- ============================================================
+-- 用户管理：学生 / 家长 / 教师 / 教师认证审核
+-- ============================================================
+DROP TABLE IF EXISTS student;
+CREATE TABLE student (
+  id               BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '学生ID',
+  avatar           VARCHAR(255) DEFAULT '' COMMENT '头像',
+  nickname         VARCHAR(64)  DEFAULT '' COMMENT '昵称',
+  name             VARCHAR(64)  DEFAULT '' COMMENT '姓名',
+  phone            VARCHAR(32)  DEFAULT '' COMMENT '手机号(脱敏)',
+  age              INT          DEFAULT 0 COMMENT '年龄',
+  school           VARCHAR(128) DEFAULT '' COMMENT '学校',
+  grade            VARCHAR(32)  DEFAULT '' COMMENT '年级',
+  register_time    VARCHAR(32)  DEFAULT '' COMMENT '注册时间',
+  status           VARCHAR(16)  DEFAULT '正常' COMMENT '状态:正常/禁用',
+  bought_courses   INT          DEFAULT 0 COMMENT '购买课程数',
+  study_hours      INT          DEFAULT 0 COMMENT '学习时长(小时)',
+  finished_courses INT          DEFAULT 0 COMMENT '完成课程数',
+  order_count      INT          DEFAULT 0 COMMENT '订单数量',
+  total_spent      VARCHAR(32)  DEFAULT '¥0.00' COMMENT '消费金额',
+  scores           JSON COMMENT '成绩记录',
+  recent_orders    JSON COMMENT '最近订单',
+  openid           VARCHAR(64)  DEFAULT '' COMMENT '微信openid(小程序预留)'
+) COMMENT '学生';
+
+INSERT INTO student (id, avatar, nickname, name, phone, age, school, grade, register_time, status, bought_courses, study_hours, finished_courses, order_count, total_spent, scores, recent_orders) VALUES
+(1, '', '张小明', '张小明', '138****1234', 16, '市第一中学', '高一', '2024-01-15 10:23:45', '正常', 6, 128, 4, 8, '¥3,680.00',
+ '[{"subject":"数学","score":"92分（第3次月考）"},{"subject":"物理","score":"85分（第3次月考）"}]',
+ '[{"orderNo":"DD202405230001","course":"高中数学一对一辅导","amount":"¥150.00","time":"2024-05-23"},{"orderNo":"DD202405180012","course":"高中物理竞赛辅导","amount":"¥180.00","time":"2024-05-18"}]'),
+(2, '', '王小红', '王小红', '139****5678', 14, '实验中学', '初二', '2024-02-03 14:12:30', '正常', 4, 86, 3, 5, '¥2,150.00',
+ '[{"subject":"英语","score":"95分（期中考试）"}]',
+ '[{"orderNo":"DD202405230002","course":"初中英语提升班","amount":"¥120.00","time":"2024-05-23"}]'),
+(3, '', '李小刚', '李小刚', '137****9012', 11, '育才小学', '五年级', '2024-02-18 09:45:12', '正常', 3, 52, 2, 3, '¥1,200.00',
+ '[{"subject":"数学","score":"98分（单元测试）"}]',
+ '[{"orderNo":"DD202405230003","course":"小学数学思维训练","amount":"¥100.00","time":"2024-05-23"}]'),
+(4, '', '刘小花', '刘小花', '136****3456', 17, '市第二中学', '高二', '2024-03-05 16:28:56', '正常', 5, 110, 4, 6, '¥2,940.00',
+ '[{"subject":"物理","score":"88分（第2次月考）"}]',
+ '[{"orderNo":"DD202405230004","course":"高中物理竞赛辅导","amount":"¥180.00","time":"2024-05-23"}]'),
+(5, '', '赵小强', '赵小强', '135****7890', 13, '第三中学', '初一', '2024-03-22 11:05:33', '禁用', 2, 30, 1, 2, '¥880.00',
+ '[{"subject":"语文","score":"82分（期中考试）"}]',
+ '[{"orderNo":"DD202405230005","course":"初中语文阅读写作","amount":"¥110.00","time":"2024-05-23"}]'),
+(6, '', '陈小美', '陈小美', '188****2468', 15, '外国语学校', '初三', '2024-04-01 08:50:20', '正常', 7, 145, 5, 9, '¥4,320.00',
+ '[{"subject":"英语","score":"108分（一模考试）"}]',
+ '[{"orderNo":"DD202405200018","course":"初中英语提升班","amount":"¥120.00","time":"2024-05-20"}]'),
+(7, '', '周小杰', '周小杰', '158****1357', 10, '中心小学', '四年级', '2024-04-16 15:34:08', '正常', 2, 26, 1, 2, '¥760.00',
+ '[{"subject":"数学","score":"95分（单元测试）"}]',
+ '[{"orderNo":"DD202405150009","course":"小学数学思维训练","amount":"¥100.00","time":"2024-05-15"}]'),
+(8, '', '吴小兰', '吴小兰', '176****8642', 18, '市第一中学', '高三', '2024-05-02 19:22:41', '正常', 8, 210, 6, 10, '¥6,800.00',
+ '[{"subject":"数学","score":"135分（二模考试）"}]',
+ '[{"orderNo":"DD202405210022","course":"高中数学一对一辅导","amount":"¥150.00","time":"2024-05-21"}]');
+
+DROP TABLE IF EXISTS parent;
+CREATE TABLE parent (
+  id             BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '家长ID',
+  avatar         VARCHAR(255) DEFAULT '' COMMENT '头像',
+  nickname       VARCHAR(64)  DEFAULT '' COMMENT '昵称',
+  phone          VARCHAR(32)  DEFAULT '' COMMENT '手机号(脱敏)',
+  children_count INT          DEFAULT 0 COMMENT '孩子数量',
+  total_spent    VARCHAR(32)  DEFAULT '¥0.00' COMMENT '消费金额',
+  register_time  VARCHAR(32)  DEFAULT '' COMMENT '注册时间',
+  status         VARCHAR(16)  DEFAULT '正常' COMMENT '状态:正常/禁用',
+  children       JSON COMMENT '孩子信息',
+  order_count    INT          DEFAULT 0 COMMENT '订单数量',
+  bought_courses INT          DEFAULT 0 COMMENT '购买课程数',
+  openid         VARCHAR(64)  DEFAULT '' COMMENT '微信openid(小程序预留)'
+) COMMENT '家长';
+
+INSERT INTO parent (id, avatar, nickname, phone, children_count, total_spent, register_time, status, children, order_count, bought_courses) VALUES
+(1, '', '张爸爸', '138****1111', 1, '¥3,680.00', '2024-01-15 10:30:22', '正常',
+ '[{"name":"张小明","age":16,"grade":"高一","study":"在学2门课程，本月学习28小时"}]', 8, 6),
+(2, '', '王妈妈', '139****2222', 2, '¥5,470.00', '2024-02-03 14:20:15', '正常',
+ '[{"name":"王小红","age":14,"grade":"初二","study":"在学2门课程，本月学习22小时"},{"name":"王小虎","age":9,"grade":"三年级","study":"在学1门课程，本月学习10小时"}]', 12, 9),
+(3, '', '李妈妈', '137****3333', 1, '¥1,200.00', '2024-02-18 09:50:40', '正常',
+ '[{"name":"李小刚","age":11,"grade":"五年级","study":"在学1门课程，本月学习12小时"}]', 3, 3),
+(4, '', '刘爸爸', '136****4444', 1, '¥2,940.00', '2024-03-05 16:35:10', '正常',
+ '[{"name":"刘小花","age":17,"grade":"高二","study":"在学2门课程，本月学习25小时"}]', 6, 5),
+(5, '', '赵妈妈', '135****5555', 1, '¥880.00', '2024-03-22 11:12:05', '禁用',
+ '[{"name":"赵小强","age":13,"grade":"初一","study":"在学1门课程，本月学习6小时"}]', 2, 2),
+(6, '', '陈爸爸', '188****6666', 2, '¥7,150.00', '2024-04-01 08:55:33', '正常',
+ '[{"name":"陈小美","age":15,"grade":"初三","study":"在学3门课程，本月学习32小时"},{"name":"陈小天","age":7,"grade":"一年级","study":"在学1门课程，本月学习8小时"}]', 14, 10);
+
+DROP TABLE IF EXISTS teacher;
+CREATE TABLE teacher (
+  id              BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '教师ID',
+  avatar          VARCHAR(255) DEFAULT '' COMMENT '头像',
+  name            VARCHAR(64)  DEFAULT '' COMMENT '姓名',
+  education       VARCHAR(32)  DEFAULT '' COMMENT '学历',
+  school          VARCHAR(128) DEFAULT '' COMMENT '毕业院校',
+  major           VARCHAR(64)  DEFAULT '' COMMENT '专业',
+  subjects        JSON COMMENT '教授科目',
+  cert_status     VARCHAR(16)  DEFAULT '待审核' COMMENT '认证状态:已认证/待审核/已拒绝',
+  rating          DECIMAL(3,1) DEFAULT 0 COMMENT '评分',
+  order_count     INT          DEFAULT 0 COMMENT '订单数量',
+  income          VARCHAR(32)  DEFAULT '¥0.00' COMMENT '收入',
+  id_card         VARCHAR(64)  DEFAULT '' COMMENT '身份证(脱敏)',
+  phone           VARCHAR(32)  DEFAULT '' COMMENT '手机号(脱敏)',
+  teach_years     INT          DEFAULT 0 COMMENT '教龄',
+  service_area    VARCHAR(255) DEFAULT '' COMMENT '服务区域',
+  intro           VARCHAR(500) DEFAULT '' COMMENT '教学简介',
+  students        INT          DEFAULT 0 COMMENT '服务学生数',
+  finished_orders INT          DEFAULT 0 COMMENT '完成订单数',
+  avg_rating      DECIMAL(3,1) DEFAULT 0 COMMENT '平均评分',
+  cert_files      JSON COMMENT '认证材料',
+  reviews         JSON COMMENT '学生评价',
+  openid          VARCHAR(64)  DEFAULT '' COMMENT '微信openid(小程序预留)'
+) COMMENT '教师';
+
+INSERT INTO teacher (id, avatar, name, education, school, major, subjects, cert_status, rating, order_count, income, id_card, phone, teach_years, service_area, intro, students, finished_orders, avg_rating, cert_files, reviews) VALUES
+(1, '', '李老师', '硕士', '北京师范大学', '数学与应用数学', '["高中数学","竞赛数学"]', '已认证', 4.9, 356, '¥53,400.00', '110***********1234', '138****0001', 8, '海淀区、朝阳区（支持线上）',
+ '8年高中数学教学经验，擅长高考冲刺与竞赛辅导，教学理念注重思维训练。', 128, 342, 4.9, '["教师资格证","学历证明","荣誉证书"]',
+ '[{"user":"张小明","rating":5,"content":"讲解非常细致，成绩提升明显！","reply":"感谢认可，继续加油！"},{"user":"吴小兰","rating":5,"content":"压轴题思路讲得特别清楚。","reply":""}]'),
+(2, '', '王老师', '本科', '华东师范大学', '英语', '["初中英语","口语提升"]', '已认证', 4.8, 289, '¥34,680.00', '310***********5678', '139****0002', 6, '徐汇区（支持线上）',
+ '6年初中英语教学经验，擅长语法体系梳理与听说训练。', 96, 275, 4.8, '["教师资格证","学历证明"]',
+ '[{"user":"王小红","rating":5,"content":"课堂气氛活跃，孩子很喜欢。","reply":"谢谢家长支持！"}]'),
+(3, '', '张老师', '硕士', '华中师范大学', '小学教育', '["小学数学","思维训练"]', '已认证', 4.7, 215, '¥21,500.00', '420***********9012', '137****0003', 5, '武昌区（支持线上）',
+ '专注小学数学思维培养，善于用游戏化方式激发学习兴趣。', 82, 203, 4.7, '["教师资格证","学历证明"]',
+ '[{"user":"李小刚","rating":5,"content":"老师讲课很有趣，孩子爱上了数学。","reply":""}]'),
+(4, '', '陈老师', '博士', '清华大学', '物理学', '["高中物理","物理竞赛"]', '已认证', 4.9, 198, '¥35,640.00', '110***********3456', '136****0004', 10, '海淀区（支持线上）',
+ '物理学博士，10年竞赛辅导经验，多名学生获省级以上奖项。', 64, 190, 4.9, '["教师资格证","学历证明","荣誉证书"]',
+ '[{"user":"刘小花","rating":5,"content":"竞赛思路讲得透彻，收获很大。","reply":"继续努力！"}]'),
+(5, '', '刘老师', '本科', '南京师范大学', '汉语言文学', '["初中语文","阅读写作"]', '待审核', 4.6, 167, '¥18,370.00', '320***********7890', '135****0005', 4, '鼓楼区（支持线上）',
+ '4年语文教学经验，擅长阅读理解与作文提升。', 58, 155, 4.6, '["教师资格证","学历证明"]',
+ '[{"user":"赵小强","rating":4,"content":"作文批改很认真。","reply":""}]'),
+(6, '', '杨老师', '硕士', '复旦大学', '化学', '["高中化学"]', '待审核', 0, 0, '¥0.00', '310***********2468', '188****0006', 3, '杨浦区（支持线上）',
+ '3年高中化学教学经验，注重实验思维与知识体系构建。', 0, 0, 0, '["教师资格证","学历证明"]', '[]'),
+(7, '', '黄老师', '本科', '广州大学', '计算机科学', '["少儿编程"]', '已拒绝', 0, 0, '¥0.00', '440***********1357', '158****0007', 2, '天河区（仅线上）',
+ '2年少儿编程教学经验，Scratch/Python 启蒙。', 0, 0, 0, '["学历证明"]', '[]');
+
+DROP TABLE IF EXISTS teacher_audit;
+CREATE TABLE teacher_audit (
+  id           BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '审核ID',
+  name         VARCHAR(64)  DEFAULT '' COMMENT '教师姓名',
+  phone        VARCHAR(32)  DEFAULT '' COMMENT '手机号(脱敏)',
+  id_card      VARCHAR(64)  DEFAULT '' COMMENT '身份证(脱敏)',
+  school       VARCHAR(128) DEFAULT '' COMMENT '毕业院校',
+  education    VARCHAR(32)  DEFAULT '' COMMENT '学历',
+  major        VARCHAR(64)  DEFAULT '' COMMENT '专业',
+  certificates JSON COMMENT '资质证书',
+  experience   VARCHAR(500) DEFAULT '' COMMENT '教学经历',
+  honors       JSON COMMENT '荣誉证明',
+  submit_time  VARCHAR(32)  DEFAULT '' COMMENT '提交时间',
+  status       VARCHAR(16)  DEFAULT '待审核' COMMENT '状态:待审核/已通过/已拒绝/待补充',
+  remark       VARCHAR(255) DEFAULT '' COMMENT '审核备注(拒绝原因/补充说明)'
+) COMMENT '教师认证审核';
+
+INSERT INTO teacher_audit (id, name, phone, id_card, school, education, major, certificates, experience, honors, submit_time, status, remark) VALUES
+(101, '刘老师', '135****0005', '320***********7890', '南京师范大学', '本科', '汉语言文学',
+ '["教师资格证（高级中学·语文）","学历证明（本科毕业证）"]', '4年初中语文教学经验，曾任某培训机构语文教研组长', '["2023年度优秀教师"]',
+ '2024-05-21 10:15:30', '待审核', ''),
+(102, '杨老师', '188****0006', '310***********2468', '复旦大学', '硕士', '化学',
+ '["教师资格证（高级中学·化学）","学历证明（硕士学位证）"]', '3年高中化学教学经验', '[]',
+ '2024-05-22 14:40:12', '待审核', ''),
+(103, '黄老师', '158****0007', '440***********1357', '广州大学', '本科', '计算机科学',
+ '["学历证明（本科毕业证）"]', '2年少儿编程教学经验', '[]',
+ '2024-05-19 09:05:44', '已拒绝', ''),
+(104, '孙老师', '177****0008', '370***********8899', '山东师范大学', '硕士', '英语',
+ '["教师资格证（初级中学·英语）","学历证明（硕士学位证）","专业八级证书"]', '5年初中英语教学经验', '["市级教学能手"]',
+ '2024-05-23 08:30:05', '待审核', '');
+
+-- ============================================================
+-- 课程管理：课程 / 课程审核 / 学段-科目分类
+-- ============================================================
+DROP TABLE IF EXISTS course;
+CREATE TABLE course (
+  id           BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '课程ID',
+  name         VARCHAR(128) DEFAULT '' COMMENT '课程名称',
+  teacher      VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  subject      VARCHAR(32)  DEFAULT '' COMMENT '科目',
+  grade        VARCHAR(32)  DEFAULT '' COMMENT '学段',
+  price        VARCHAR(32)  DEFAULT '' COMMENT '价格(展示)',
+  price_num    DECIMAL(10,2) DEFAULT 0 COMMENT '价格数值(小程序预留)',
+  hours        INT          DEFAULT 0 COMMENT '课时数',
+  mode         VARCHAR(32)  DEFAULT '' COMMENT '授课方式',
+  status       VARCHAR(16)  DEFAULT '待审核' COMMENT '状态:待审核/已上线/已拒绝/已下架',
+  publish_time VARCHAR(32)  DEFAULT '' COMMENT '发布时间',
+  intro        VARCHAR(500) DEFAULT '' COMMENT '课程介绍',
+  students     INT          DEFAULT 0 COMMENT '购买人数',
+  cover        VARCHAR(255) DEFAULT '' COMMENT '封面图(小程序预留)'
+) COMMENT '课程';
+
+INSERT INTO course (id, name, teacher, subject, grade, price, price_num, hours, mode, status, publish_time, intro, students) VALUES
+(1, '高中数学一对一辅导', '李老师', '数学', '高中', '¥150/小时', 150, 40, '线上+线下', '已上线', '2024-01-20 10:00:00', '针对高考数学核心考点进行一对一专项辅导，涵盖函数、导数、圆锥曲线等重点模块。', 1568),
+(2, '初中英语提升班', '王老师', '英语', '初中', '¥120/小时', 120, 30, '线上', '已上线', '2024-02-01 14:30:00', '系统梳理初中语法体系，强化听说读写综合能力。', 1246),
+(3, '小学数学思维训练', '张老师', '数学', '小学', '¥100/小时', 100, 24, '线上', '已上线', '2024-02-15 09:20:00', '通过趣味题目培养孩子数学思维，激发学习兴趣。', 968),
+(4, '高中物理竞赛辅导', '陈老师', '物理', '高中', '¥180/小时', 180, 48, '线下', '已上线', '2024-03-01 16:00:00', '面向物理竞赛的系统训练，力学、电磁学专题突破。', 856),
+(5, '初中语文阅读写作', '刘老师', '语文', '初中', '¥110/小时', 110, 32, '线上', '已上线', '2024-03-10 11:45:00', '阅读理解答题技巧 + 作文素材积累与写作训练。', 789),
+(6, '高中化学基础强化', '杨老师', '化学', '高中', '¥130/小时', 130, 36, '线上', '待审核', '2024-05-22 15:10:00', '化学基础知识体系梳理，实验题专项训练。', 0),
+(7, '少儿编程 Scratch 启蒙', '黄老师', '编程', '小学', '¥90/小时', 90, 20, '线上', '已拒绝', '2024-05-18 10:30:00', 'Scratch 图形化编程入门，培养逻辑思维。', 0),
+(8, '大学高等数学辅导', '李老师', '数学', '大学', '¥160/小时', 160, 30, '线上', '已下架', '2024-01-05 09:00:00', '高等数学期末冲刺与考研数学基础辅导。', 132);
+
+DROP TABLE IF EXISTS course_audit;
+CREATE TABLE course_audit (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '审核ID',
+  name        VARCHAR(128) DEFAULT '' COMMENT '课程名称',
+  teacher     VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  subject     VARCHAR(32)  DEFAULT '' COMMENT '科目',
+  grade       VARCHAR(32)  DEFAULT '' COMMENT '学段',
+  price       VARCHAR(32)  DEFAULT '' COMMENT '价格(展示)',
+  hours       INT          DEFAULT 0 COMMENT '课时数',
+  intro       VARCHAR(500) DEFAULT '' COMMENT '课程介绍',
+  cover       VARCHAR(255) DEFAULT '' COMMENT '课程封面',
+  submit_time VARCHAR(32)  DEFAULT '' COMMENT '提交时间',
+  status      VARCHAR(16)  DEFAULT '待审核' COMMENT '状态:待审核/已上线/已拒绝',
+  remark      VARCHAR(255) DEFAULT '' COMMENT '审核备注'
+) COMMENT '课程审核';
+
+INSERT INTO course_audit (id, name, teacher, subject, grade, price, hours, intro, cover, submit_time, status, remark) VALUES
+(201, '高中化学基础强化', '杨老师', '化学', '高中', '¥130/小时', 36, '化学基础知识体系梳理，覆盖必修一/必修二核心考点，实验题专项训练。', '课程封面图.jpg', '2024-05-22 15:10:00', '待审核', ''),
+(202, '初中数学几何专题', '张老师', '数学', '初中', '¥115/小时', 28, '全等三角形、相似、圆等几何模块专题突破。', '课程封面图.jpg', '2024-05-23 09:25:40', '待审核', ''),
+(203, '高考英语冲刺班', '王老师', '英语', '高中', '¥140/小时', 32, '高考英语阅读、完形、写作全题型冲刺训练。', '课程封面图.jpg', '2024-05-23 11:02:18', '待审核', ''),
+(204, '少儿编程 Scratch 启蒙', '黄老师', '编程', '小学', '¥90/小时', 20, 'Scratch 图形化编程入门，培养逻辑思维。', '课程封面图.jpg', '2024-05-18 10:30:00', '已拒绝', ''),
+(205, '初中物理实验专题', '陈老师', '物理', '初中', '¥125/小时', 24, '中考物理实验题解题方法与实操演示。', '课程封面图.jpg', '2024-05-20 14:55:33', '已上线', '');
+
+DROP TABLE IF EXISTS course_category;
+CREATE TABLE course_category (
+  id           BIGINT PRIMARY KEY COMMENT '分类ID',
+  parent_id    BIGINT DEFAULT 0 COMMENT '父级ID(0为学段)',
+  name         VARCHAR(64) DEFAULT '' COMMENT '分类名称',
+  sort         INT DEFAULT 0 COMMENT '排序',
+  status       VARCHAR(16) DEFAULT '启用' COMMENT '状态:启用/停用',
+  course_count INT DEFAULT 0 COMMENT '课程数量'
+) COMMENT '课程分类(学段-科目两级)';
+
+INSERT INTO course_category (id, parent_id, name, sort, status, course_count) VALUES
+(1, 0, '小学', 1, '启用', 1268),
+(11, 1, '数学', 1, '启用', 486),
+(12, 1, '语文', 2, '启用', 392),
+(13, 1, '英语', 3, '启用', 390),
+(2, 0, '初中', 2, '启用', 2156),
+(21, 2, '数学', 1, '启用', 612),
+(22, 2, '英语', 2, '启用', 578),
+(23, 2, '语文', 3, '启用', 420),
+(24, 2, '物理', 4, '启用', 356),
+(25, 2, '化学', 5, '启用', 190),
+(3, 0, '高中', 3, '启用', 2841),
+(31, 3, '数学', 1, '启用', 856),
+(32, 3, '英语', 2, '启用', 692),
+(33, 3, '物理', 3, '启用', 587),
+(34, 3, '化学', 4, '启用', 426),
+(35, 3, '语文', 5, '启用', 280),
+(4, 0, '大学', 4, '启用', 356),
+(41, 4, '高等数学', 1, '启用', 198),
+(42, 4, '大学英语', 2, '启用', 158),
+(5, 0, '兴趣课程', 5, '启用', 271),
+(51, 5, '编程', 1, '启用', 156),
+(52, 5, '美术', 2, '启用', 68),
+(53, 5, '音乐', 3, '停用', 47);
+
+-- ============================================================
+-- 订单管理：订单 / 评价 / 退款
+-- ============================================================
+DROP TABLE IF EXISTS t_order;
+CREATE TABLE t_order (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '订单ID',
+  order_no    VARCHAR(64) NOT NULL UNIQUE COMMENT '订单编号',
+  student     VARCHAR(64) DEFAULT '' COMMENT '学生',
+  parent      VARCHAR(64) DEFAULT '' COMMENT '家长',
+  teacher     VARCHAR(64) DEFAULT '' COMMENT '教师',
+  course      VARCHAR(128) DEFAULT '' COMMENT '课程',
+  amount      VARCHAR(32) DEFAULT '' COMMENT '金额(展示)',
+  amount_num  DECIMAL(10,2) DEFAULT 0 COMMENT '金额数值(小程序预留)',
+  status      VARCHAR(16) DEFAULT '待支付' COMMENT '状态:待支付/待确认/进行中/已完成/退款中/已取消',
+  create_time VARCHAR(32) DEFAULT '' COMMENT '创建时间',
+  hours       INT DEFAULT 0 COMMENT '课时',
+  class_time  VARCHAR(64) DEFAULT '—' COMMENT '授课时间',
+  pay_way     VARCHAR(32) DEFAULT '—' COMMENT '支付方式',
+  pay_time    VARCHAR(32) DEFAULT '—' COMMENT '支付时间'
+) COMMENT '订单';
+
+INSERT INTO t_order (id, order_no, student, parent, teacher, course, amount, amount_num, status, create_time, hours, class_time, pay_way, pay_time) VALUES
+(1, 'DD202405230001', '张小明', '张爸爸', '李老师', '高中数学一对一辅导', '¥150.00', 150, '待支付', '2024-05-23 14:30:25', 1, '2024-05-25 19:00-20:00', '—', '—'),
+(2, 'DD202405230002', '王小红', '王妈妈', '王老师', '初中英语提升班', '¥120.00', 120, '待确认', '2024-05-23 14:25:18', 1, '2024-05-26 18:00-19:00', '微信支付', '2024-05-23 14:26:02'),
+(3, 'DD202405230003', '李小刚', '李妈妈', '张老师', '小学数学思维训练', '¥100.00', 100, '进行中', '2024-05-23 14:20:15', 1, '2024-05-24 17:00-18:00', '微信支付', '2024-05-23 14:21:33'),
+(4, 'DD202405230004', '刘小花', '刘爸爸', '陈老师', '高中物理竞赛辅导', '¥180.00', 180, '已完成', '2024-05-23 14:15:10', 1, '2024-05-23 16:00-17:00', '微信支付', '2024-05-23 14:16:08'),
+(5, 'DD202405230005', '赵小强', '赵妈妈', '刘老师', '初中语文阅读写作', '¥110.00', 110, '已取消', '2024-05-23 14:10:05', 1, '—', '—', '—'),
+(6, 'DD202405220089', '陈小美', '陈爸爸', '王老师', '初中英语提升班', '¥240.00', 240, '已完成', '2024-05-22 10:35:42', 2, '2024-05-22 18:00-20:00', '微信支付', '2024-05-22 10:36:20'),
+(7, 'DD202405220076', '吴小兰', '—', '李老师', '高中数学一对一辅导', '¥300.00', 300, '退款中', '2024-05-22 09:12:11', 2, '2024-05-27 19:00-21:00', '微信支付', '2024-05-22 09:13:05'),
+(8, 'DD202405210063', '周小杰', '—', '张老师', '小学数学思维训练', '¥100.00', 100, '已完成', '2024-05-21 15:48:27', 1, '2024-05-21 17:00-18:00', '微信支付', '2024-05-21 15:49:14');
+
+DROP TABLE IF EXISTS review;
+CREATE TABLE review (
+  id        BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '评价ID',
+  user_name VARCHAR(64)  DEFAULT '' COMMENT '评价用户',
+  role      VARCHAR(16)  DEFAULT '' COMMENT '用户角色:学生/家长',
+  teacher   VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  course    VARCHAR(128) DEFAULT '' COMMENT '课程',
+  rating    INT          DEFAULT 5 COMMENT '评分',
+  content   VARCHAR(500) DEFAULT '' COMMENT '评价内容',
+  time      VARCHAR(32)  DEFAULT '' COMMENT '评价时间',
+  status    VARCHAR(16)  DEFAULT '正常' COMMENT '状态:正常/已标记',
+  reply     VARCHAR(500) DEFAULT '' COMMENT '教师回复'
+) COMMENT '评价';
+
+INSERT INTO review (id, user_name, role, teacher, course, rating, content, time, status, reply) VALUES
+(1, '张小明', '学生', '李老师', '高中数学一对一辅导', 5, '李老师讲解非常细致，导数专题的解题思路特别清晰，这次月考数学提升了15分！', '2024-05-22 20:15:30', '正常', '感谢认可，继续加油！'),
+(2, '王妈妈', '家长', '王老师', '初中英语提升班', 5, '王老师课堂气氛活跃，孩子每次上课都很积极，口语进步明显。', '2024-05-22 18:40:12', '正常', '谢谢家长支持！'),
+(3, '李小刚', '学生', '张老师', '小学数学思维训练', 5, '张老师讲课很有趣，用游戏的方式教数学，我现在特别喜欢数学课。', '2024-05-21 19:05:44', '正常', ''),
+(4, '刘小花', '学生', '陈老师', '高中物理竞赛辅导', 5, '陈老师竞赛思路讲得透彻，力学专题收获很大。', '2024-05-21 17:22:08', '正常', '继续努力！'),
+(5, '赵小强', '学生', '刘老师', '初中语文阅读写作', 4, '作文批改很认真，就是课后作业有点多。', '2024-05-20 21:10:36', '正常', ''),
+(6, '匿名用户', '学生', '刘老师', '初中语文阅读写作', 1, '含不当言论内容（已被系统标记）', '2024-05-20 22:35:19', '已标记', ''),
+(7, '陈爸爸', '家长', '王老师', '初中英语提升班', 5, '老师很负责，每节课后都有详细的学习反馈。', '2024-05-19 20:55:27', '正常', '');
+
+DROP TABLE IF EXISTS refund;
+CREATE TABLE refund (
+  id         BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '退款ID',
+  refund_no  VARCHAR(64) NOT NULL UNIQUE COMMENT '退款编号',
+  order_no   VARCHAR(64) DEFAULT '' COMMENT '订单编号',
+  user_name  VARCHAR(64) DEFAULT '' COMMENT '申请用户',
+  teacher    VARCHAR(64) DEFAULT '' COMMENT '教师',
+  course     VARCHAR(128) DEFAULT '' COMMENT '课程',
+  amount     VARCHAR(32) DEFAULT '' COMMENT '退款金额(展示)',
+  reason     VARCHAR(500) DEFAULT '' COMMENT '退款原因',
+  apply_time VARCHAR(32) DEFAULT '' COMMENT '申请时间',
+  status     VARCHAR(16) DEFAULT '待审核' COMMENT '状态:待审核/已同意/已退款/已拒绝',
+  remark     VARCHAR(255) DEFAULT '' COMMENT '处理备注'
+) COMMENT '退款申请';
+
+INSERT INTO refund (id, refund_no, order_no, user_name, teacher, course, amount, reason, apply_time, status, remark) VALUES
+(1, 'TK202405230001', 'DD202405220076', '吴小兰', '李老师', '高中数学一对一辅导', '¥300.00', '临近高考，学校安排晚自习，时间冲突无法上课', '2024-05-23 09:30:15', '待审核', ''),
+(2, 'TK202405220003', 'DD202405200045', '王妈妈', '王老师', '初中英语提升班', '¥120.00', '孩子生病，需要休养两周', '2024-05-22 16:20:40', '待审核', ''),
+(3, 'TK202405210002', 'DD202405190032', '周小杰', '张老师', '小学数学思维训练', '¥100.00', '误操作重复下单', '2024-05-21 11:05:22', '已同意', ''),
+(4, 'TK202405200001', 'DD202405180027', '赵妈妈', '刘老师', '初中语文阅读写作', '¥110.00', '对课程内容不满意', '2024-05-20 14:42:18', '已拒绝', ''),
+(5, 'TK202405190004', 'DD202405170015', '陈爸爸', '陈老师', '高中物理竞赛辅导', '¥360.00', '教师临时有事无法授课，协商退款', '2024-05-19 10:15:50', '已退款', '');
+
+-- ============================================================
+-- 教学管理：上课记录 / 排课 / 学习报告
+-- ============================================================
+DROP TABLE IF EXISTS lesson;
+CREATE TABLE lesson (
+  id            BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '记录ID',
+  teacher       VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  student       VARCHAR(64)  DEFAULT '' COMMENT '学生',
+  course        VARCHAR(128) DEFAULT '' COMMENT '课程',
+  class_time    VARCHAR(64)  DEFAULT '' COMMENT '课程时间',
+  sign_status   VARCHAR(16)  DEFAULT '待上课' COMMENT '签到状态:已签到/未签到/待上课',
+  finish_status VARCHAR(16)  DEFAULT '未开始' COMMENT '完成情况:已完成/进行中/未开始/已取消',
+  feedback      VARCHAR(500) DEFAULT '' COMMENT '教学反馈'
+) COMMENT '上课记录';
+
+INSERT INTO lesson (id, teacher, student, course, class_time, sign_status, finish_status, feedback) VALUES
+(1, '李老师', '张小明', '高中数学一对一辅导', '2024-05-23 19:00-20:00', '已签到', '已完成', '本节课完成导数单调性专题，掌握情况良好，课后需巩固含参讨论题型。'),
+(2, '王老师', '王小红', '初中英语提升班', '2024-05-23 18:00-19:00', '已签到', '已完成', '完成宾语从句语法讲解，随堂练习正确率85%，口语表达有进步。'),
+(3, '张老师', '李小刚', '小学数学思维训练', '2024-05-23 17:00-18:00', '已签到', '进行中', ''),
+(4, '陈老师', '刘小花', '高中物理竞赛辅导', '2024-05-23 16:00-17:00', '已签到', '已完成', '完成动量守恒专题训练，综合题正确率提升，建议加练碰撞模型。'),
+(5, '刘老师', '赵小强', '初中语文阅读写作', '2024-05-23 15:00-16:00', '未签到', '已取消', '学生临时请假，课程已取消并协商补课时间。'),
+(6, '李老师', '吴小兰', '高中数学一对一辅导', '2024-05-24 19:00-21:00', '待上课', '未开始', ''),
+(7, '王老师', '陈小美', '初中英语提升班', '2024-05-24 18:00-19:00', '待上课', '未开始', '');
+
+DROP TABLE IF EXISTS schedule;
+CREATE TABLE schedule (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '排课ID',
+  lesson_date VARCHAR(16)  DEFAULT '' COMMENT '上课日期(yyyy-MM-dd)',
+  teacher     VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  student     VARCHAR(64)  DEFAULT '' COMMENT '学生',
+  course      VARCHAR(128) DEFAULT '' COMMENT '课程',
+  time        VARCHAR(32)  DEFAULT '' COMMENT '时间段',
+  status      VARCHAR(16)  DEFAULT '待上课' COMMENT '状态:已完成/进行中/待上课'
+) COMMENT '排课';
+
+INSERT INTO schedule (lesson_date, teacher, student, course, time, status) VALUES
+('2024-05-20', '李老师', '张小明', '高中数学一对一辅导', '19:00-20:00', '已完成'),
+('2024-05-21', '张老师', '周小杰', '小学数学思维训练', '17:00-18:00', '已完成'),
+('2024-05-21', '陈老师', '刘小花', '高中物理竞赛辅导', '19:00-20:00', '已完成'),
+('2024-05-22', '王老师', '陈小美', '初中英语提升班', '18:00-20:00', '已完成'),
+('2024-05-23', '陈老师', '刘小花', '高中物理竞赛辅导', '16:00-17:00', '已完成'),
+('2024-05-23', '张老师', '李小刚', '小学数学思维训练', '17:00-18:00', '进行中'),
+('2024-05-23', '李老师', '张小明', '高中数学一对一辅导', '19:00-20:00', '进行中'),
+('2024-05-24', '王老师', '陈小美', '初中英语提升班', '18:00-19:00', '待上课'),
+('2024-05-24', '李老师', '吴小兰', '高中数学一对一辅导', '19:00-21:00', '待上课'),
+('2024-05-25', '李老师', '张小明', '高中数学一对一辅导', '19:00-20:00', '待上课'),
+('2024-05-26', '王老师', '王小红', '初中英语提升班', '18:00-19:00', '待上课'),
+('2024-05-28', '刘老师', '赵小强', '初中语文阅读写作', '15:00-16:00', '待上课');
+
+DROP TABLE IF EXISTS report;
+CREATE TABLE report (
+  id               BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '报告ID',
+  student          VARCHAR(64)  DEFAULT '' COMMENT '学生',
+  grade            VARCHAR(32)  DEFAULT '' COMMENT '年级',
+  course           VARCHAR(128) DEFAULT '' COMMENT '课程',
+  teacher          VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  period           VARCHAR(32)  DEFAULT '' COMMENT '报告周期',
+  progress         INT DEFAULT 0 COMMENT '学习进度(%)',
+  finished_lessons INT DEFAULT 0 COMMENT '已完成课时',
+  total_lessons    INT DEFAULT 0 COMMENT '总课时',
+  score_trend      JSON COMMENT '成绩变化',
+  score_labels     JSON COMMENT '成绩标签',
+  ability          JSON COMMENT '能力分析',
+  comment          VARCHAR(500) DEFAULT '' COMMENT '教师评价'
+) COMMENT '学习报告';
+
+INSERT INTO report (id, student, grade, course, teacher, period, progress, finished_lessons, total_lessons, score_trend, score_labels, ability, comment) VALUES
+(1, '张小明', '高一', '高中数学一对一辅导', '李老师', '2024年5月', 75, 30, 40, '[78,82,85,92]',
+ '["第1次月考","第2次月考","期中考试","第3次月考"]',
+ '{"基础知识":88,"解题能力":85,"思维逻辑":90,"学习态度":95,"应试技巧":80}',
+ '学习态度端正，逻辑思维能力强，导数与圆锥曲线模块进步显著，建议加强选填压轴题限时训练。'),
+(2, '王小红', '初二', '初中英语提升班', '王老师', '2024年5月', 60, 18, 30, '[82,86,90,95]',
+ '["第1次月考","第2次月考","期中考试","第3次月考"]',
+ '{"基础知识":90,"解题能力":82,"思维逻辑":80,"学习态度":92,"应试技巧":85}',
+ '词汇量积累扎实，听力口语进步明显，阅读理解长难句分析能力有待加强。'),
+(3, '李小刚', '五年级', '小学数学思维训练', '张老师', '2024年5月', 50, 12, 24, '[88,90,95,98]',
+ '["单元测试1","单元测试2","期中考试","单元测试3"]',
+ '{"基础知识":95,"解题能力":88,"思维逻辑":92,"学习态度":96,"应试技巧":85}',
+ '思维活跃，对数学兴趣浓厚，应用题审题细心度有提升空间。'),
+(4, '刘小花', '高二', '高中物理竞赛辅导', '陈老师', '2024年5月', 65, 31, 48, '[75,80,84,88]',
+ '["第1次月考","第2次月考","期中考试","第3次月考"]',
+ '{"基础知识":86,"解题能力":90,"思维逻辑":92,"学习态度":88,"应试技巧":82}',
+ '物理建模能力突出，动量与能量综合题掌握良好，电磁感应模块需继续强化。');
+
+-- ============================================================
+-- 财务管理：提现 / 账单
+-- ============================================================
+DROP TABLE IF EXISTS withdrawal;
+CREATE TABLE withdrawal (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '提现ID',
+  withdraw_no VARCHAR(64) NOT NULL UNIQUE COMMENT '提现编号',
+  teacher     VARCHAR(64) DEFAULT '' COMMENT '教师',
+  amount      VARCHAR(32) DEFAULT '' COMMENT '提现金额(展示)',
+  amount_num  DECIMAL(12,2) DEFAULT 0 COMMENT '金额数值(小程序预留)',
+  bank_card   VARCHAR(64) DEFAULT '' COMMENT '银行卡(脱敏)',
+  apply_time  VARCHAR(32) DEFAULT '' COMMENT '申请时间',
+  status      VARCHAR(16) DEFAULT '待审核' COMMENT '状态:待审核/待打款/已打款/已拒绝',
+  remark      VARCHAR(255) DEFAULT '' COMMENT '处理备注'
+) COMMENT '教师提现';
+
+INSERT INTO withdrawal (id, withdraw_no, teacher, amount, amount_num, bank_card, apply_time, status, remark) VALUES
+(1, 'TX202405230001', '李老师', '¥12,500.00', 12500, '招商银行 **** 6688', '2024-05-23 10:20:35', '待审核', ''),
+(2, 'TX202405230002', '王老师', '¥8,600.00', 8600, '工商银行 **** 1234', '2024-05-23 09:45:12', '待审核', ''),
+(3, 'TX202405220005', '陈老师', '¥15,800.00', 15800, '建设银行 **** 5566', '2024-05-22 16:30:48', '待打款', ''),
+(4, 'TX202405220003', '张老师', '¥6,200.00', 6200, '农业银行 **** 8899', '2024-05-22 11:15:20', '已打款', ''),
+(5, 'TX202405210004', '刘老师', '¥4,500.00', 4500, '交通银行 **** 3377', '2024-05-21 14:52:06', '已打款', ''),
+(6, 'TX202405200002', '黄老师', '¥1,200.00', 1200, '中国银行 **** 2211', '2024-05-20 09:08:33', '已拒绝', '');
+
+DROP TABLE IF EXISTS bill;
+CREATE TABLE bill (
+  id       BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '流水ID',
+  bill_no  VARCHAR(64) NOT NULL UNIQUE COMMENT '流水编号',
+  order_no VARCHAR(64) DEFAULT '' COMMENT '关联单号',
+  amount   VARCHAR(32) DEFAULT '' COMMENT '金额(带正负号)',
+  type     VARCHAR(32) DEFAULT '' COMMENT '交易类型:课程收入/平台服务费/教师提现/订单退款',
+  time     VARCHAR(32) DEFAULT '' COMMENT '交易时间'
+) COMMENT '交易流水';
+
+INSERT INTO bill (id, bill_no, order_no, amount, type, time) VALUES
+(1, 'LS202405230012', 'DD202405230004', '+¥180.00', '课程收入', '2024-05-23 14:16:08'),
+(2, 'LS202405230011', 'DD202405230003', '+¥100.00', '课程收入', '2024-05-23 14:21:33'),
+(3, 'LS202405230010', 'DD202405230002', '+¥120.00', '课程收入', '2024-05-23 14:26:02'),
+(4, 'LS202405230009', 'TX202405220003', '-¥6,200.00', '教师提现', '2024-05-23 10:05:44'),
+(5, 'LS202405220028', 'DD202405220089', '+¥240.00', '课程收入', '2024-05-22 10:36:20'),
+(6, 'LS202405220026', 'TK202405190004', '-¥360.00', '订单退款', '2024-05-22 09:40:15'),
+(7, 'LS202405210019', 'DD202405210063', '+¥100.00', '课程收入', '2024-05-21 15:49:14'),
+(8, 'LS202405210018', 'TX202405210004', '-¥4,500.00', '教师提现', '2024-05-21 15:10:02'),
+(9, 'LS202405210015', 'DD202405210058', '+¥36.00', '平台服务费', '2024-05-21 12:22:40'),
+(10, 'LS202405200008', 'TK202405210002', '-¥100.00', '订单退款', '2024-05-20 18:33:51');
+
+-- ============================================================
+-- 内容管理：公告 / 轮播图 / 推荐位
+-- ============================================================
+DROP TABLE IF EXISTS notice;
+CREATE TABLE notice (
+  id           BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '公告ID',
+  title        VARCHAR(128) DEFAULT '' COMMENT '标题',
+  type         VARCHAR(32)  DEFAULT '平台公告' COMMENT '类型:平台公告/活动通知/系统消息',
+  is_top       TINYINT(1)   DEFAULT 0 COMMENT '是否置顶',
+  content      VARCHAR(2000) DEFAULT '' COMMENT '公告内容',
+  publisher    VARCHAR(64)  DEFAULT '' COMMENT '发布人',
+  publish_time VARCHAR(32)  DEFAULT '' COMMENT '发布时间',
+  status       VARCHAR(16)  DEFAULT '草稿' COMMENT '状态:已发布/草稿'
+) COMMENT '公告';
+
+INSERT INTO notice (id, title, type, is_top, content, publisher, publish_time, status) VALUES
+(1, '关于平台服务费调整的通知', '平台公告', 1, '为了持续提升平台服务质量，自2024年6月1日起，平台服务费率由18%调整为20%，感谢广大用户的理解与支持。', '管理员', '2024-05-20 10:00:00', '已发布'),
+(2, '五一劳动节放假通知', '平台公告', 1, '五一劳动节期间（5月1日-5月5日），平台客服服务时间调整为 9:00-18:00，祝大家节日快乐。', '管理员', '2024-04-28 09:30:00', '已发布'),
+(3, '平台新增AI智能推荐功能上线', '系统消息', 0, '平台已上线AI智能推荐功能，将根据学生年级、科目和学习情况智能推荐合适的教师。', '管理员', '2024-05-21 15:20:00', '已发布'),
+(4, '教师端新增直播授课功能', '系统消息', 0, '教师端小程序新增直播授课功能，支持视频直播、白板、文件共享，欢迎教师体验使用。', '管理员', '2024-05-19 14:00:00', '已发布'),
+(5, '关于加强教师资质审核的公告', '平台公告', 0, '为保障教学质量，平台将进一步加强教师资质审核，新入驻教师须提供完整的学历证明与教学资质材料。', '管理员', '2024-05-18 11:10:00', '已发布'),
+(6, '暑期课程优惠活动预告', '活动通知', 0, '暑期将至，平台将于6月10日开启暑期课程优惠活动，多门精品课程限时折扣，敬请期待。', '运营专员', '2024-05-23 09:00:00', '草稿');
+
+DROP TABLE IF EXISTS banner;
+CREATE TABLE banner (
+  id         BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '轮播图ID',
+  title      VARCHAR(128) DEFAULT '' COMMENT '标题',
+  image      VARCHAR(255) DEFAULT '' COMMENT '图片',
+  link_type  VARCHAR(32)  DEFAULT '' COMMENT '跳转类型:活动页面/教师列表/课程详情',
+  link       VARCHAR(255) DEFAULT '' COMMENT '跳转链接',
+  sort       INT          DEFAULT 0 COMMENT '排序',
+  status     VARCHAR(16)  DEFAULT '已上线' COMMENT '状态:已上线/已下线',
+  start_time VARCHAR(32)  DEFAULT '' COMMENT '开始时间',
+  end_time   VARCHAR(32)  DEFAULT '' COMMENT '结束时间'
+) COMMENT '轮播图';
+
+INSERT INTO banner (id, title, image, link_type, link, sort, status, start_time, end_time) VALUES
+(1, '暑期精品课程专场', '暑期课程Banner.jpg', '活动页面', '/pages/activity/summer', 1, '已上线', '2024-05-15', '2024-06-30'),
+(2, '金牌教师推荐', '金牌教师Banner.jpg', '教师列表', '/pages/teacher/list?tag=gold', 2, '已上线', '2024-05-01', '2024-08-31'),
+(3, '新人专享优惠券', '新人优惠Banner.jpg', '活动页面', '/pages/activity/newuser', 3, '已上线', '2024-01-01', '2024-12-31'),
+(4, '物理竞赛冲刺营', '竞赛冲刺Banner.jpg', '课程详情', '/pages/course/detail?id=4', 4, '已下线', '2024-03-01', '2024-05-10');
+
+DROP TABLE IF EXISTS recommend_teacher;
+CREATE TABLE recommend_teacher (
+  id          BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'ID',
+  name        VARCHAR(64)  DEFAULT '' COMMENT '教师姓名',
+  subjects    VARCHAR(128) DEFAULT '' COMMENT '教授科目',
+  rating      DECIMAL(3,1) DEFAULT 0 COMMENT '评分',
+  order_count INT          DEFAULT 0 COMMENT '订单数量',
+  sort        INT          DEFAULT 0 COMMENT '排序',
+  status      VARCHAR(16)  DEFAULT '推荐中' COMMENT '状态:推荐中/已暂停'
+) COMMENT '推荐教师';
+
+INSERT INTO recommend_teacher (id, name, subjects, rating, order_count, sort, status) VALUES
+(1, '李老师', '高中数学、竞赛数学', 4.9, 356, 1, '推荐中'),
+(2, '陈老师', '高中物理、物理竞赛', 4.9, 198, 2, '推荐中'),
+(3, '王老师', '初中英语、口语提升', 4.8, 289, 3, '推荐中'),
+(4, '张老师', '小学数学、思维训练', 4.7, 215, 4, '已暂停');
+
+DROP TABLE IF EXISTS recommend_course;
+CREATE TABLE recommend_course (
+  id       BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'ID',
+  name     VARCHAR(128) DEFAULT '' COMMENT '课程名称',
+  teacher  VARCHAR(64)  DEFAULT '' COMMENT '教师',
+  price    VARCHAR(32)  DEFAULT '' COMMENT '价格(展示)',
+  students INT          DEFAULT 0 COMMENT '购买人数',
+  sort     INT          DEFAULT 0 COMMENT '排序',
+  status   VARCHAR(16)  DEFAULT '推荐中' COMMENT '状态:推荐中/已暂停'
+) COMMENT '热门课程推荐';
+
+INSERT INTO recommend_course (id, name, teacher, price, students, sort, status) VALUES
+(1, '高中数学一对一辅导', '李老师', '¥150/小时', 1568, 1, '推荐中'),
+(2, '初中英语提升班', '王老师', '¥120/小时', 1246, 2, '推荐中'),
+(3, '小学数学思维训练', '张老师', '¥100/小时', 968, 3, '推荐中'),
+(4, '高中物理竞赛辅导', '陈老师', '¥180/小时', 856, 4, '已暂停');
+
+DROP TABLE IF EXISTS recommend_content;
+CREATE TABLE recommend_content (
+  id         BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT 'ID',
+  title      VARCHAR(128) DEFAULT '' COMMENT '内容标题',
+  type       VARCHAR(32)  DEFAULT '' COMMENT '内容类型:学习攻略/家庭教育',
+  view_count INT          DEFAULT 0 COMMENT '浏览量',
+  sort       INT          DEFAULT 0 COMMENT '排序',
+  status     VARCHAR(16)  DEFAULT '推荐中' COMMENT '状态:推荐中/已暂停'
+) COMMENT '精选内容推荐';
+
+INSERT INTO recommend_content (id, title, type, view_count, sort, status) VALUES
+(1, '高考数学冲刺备考攻略', '学习攻略', 12856, 1, '推荐中'),
+(2, '如何帮助孩子培养学习习惯', '家庭教育', 9642, 2, '推荐中'),
+(3, '中考英语高频考点汇总', '学习攻略', 8321, 3, '已暂停');
+
+-- ============================================================
+-- 统计快照（数据概览/财务统计的聚合数据，与前端 mock 一致）
+-- ============================================================
+DROP TABLE IF EXISTS stat_snapshot;
+CREATE TABLE stat_snapshot (
+  data_key  VARCHAR(64) PRIMARY KEY COMMENT '数据键',
+  data_json JSON COMMENT '数据内容'
+) COMMENT '统计快照';
+
+INSERT INTO stat_snapshot (data_key, data_json) VALUES
+('dashboard_stat_cards', '[
+  {"title":"学生总数","value":"12,586","sub":"今日新增 128","rate":"8.2%","up":true,"icon":"User","color":"#3b6ef5","bg":"#e8f0fe"},
+  {"title":"家长总数","value":"8,942","sub":"今日新增 96","rate":"6.5%","up":true,"icon":"Avatar","color":"#f59a23","bg":"#fef3e6"},
+  {"title":"教师总数","value":"3,856","sub":"今日新增 48","rate":"5.3%","up":true,"icon":"Reading","color":"#8b5cf6","bg":"#f1ebfe"},
+  {"title":"课程总数","value":"6,892","sub":"今日新增 72","rate":"9.1%","up":true,"icon":"Notebook","color":"#16b777","bg":"#e6f8f0"},
+  {"title":"订单总数","value":"28,594","sub":"今日新增 362","rate":"12.6%","up":true,"icon":"Tickets","color":"#3b6ef5","bg":"#e8f0fe"},
+  {"title":"今日交易额","value":"¥128,560","sub":"昨日 ¥98,750","rate":"30.1%","up":true,"icon":"Money","color":"#f59a23","bg":"#fef3e6"}
+]'),
+('dashboard_trade_trend', '{"dates":["05-16","05-17","05-18","05-19","05-20","05-21","05-22","05-23"],"values":[65000,59000,82000,98000,121000,135000,108000,128560]}'),
+('dashboard_order_status', '[
+  {"name":"待支付","value":1486,"percent":"5.2%","color":"#4053a3"},
+  {"name":"待确认","value":2801,"percent":"9.8%","color":"#f59a23"},
+  {"name":"进行中","value":12089,"percent":"42.3%","color":"#3b6ef5"},
+  {"name":"已完成","value":10485,"percent":"36.7%","color":"#16b777"},
+  {"name":"已取消","value":1733,"percent":"6.0%","color":"#f04c4c"}
+]'),
+('dashboard_user_growth', '{"dates":["05-16","05-17","05-18","05-19","05-20","05-21","05-22","05-23"],"student":[420,480,520,560,600,650,720,780],"parent":[60,85,100,120,135,150,170,190],"teacher":[300,330,350,380,400,430,460,500]}'),
+('dashboard_hot_courses', '[
+  {"rank":1,"name":"高中数学一对一辅导","price":"¥150/小时","count":1568},
+  {"rank":2,"name":"初中英语提升班","price":"¥120/小时","count":1246},
+  {"rank":3,"name":"小学数学思维训练","price":"¥100/小时","count":968},
+  {"rank":4,"name":"高中物理竞赛辅导","price":"¥180/小时","count":856},
+  {"rank":5,"name":"初中语文阅读写作","price":"¥110/小时","count":789}
+]'),
+('dashboard_todo_items', '[
+  {"label":"教师认证审核","icon":"UserFilled","count":23},
+  {"label":"课程审核","icon":"Notebook","count":15},
+  {"label":"退款申请","icon":"RefreshLeft","count":8},
+  {"label":"投诉处理","icon":"Warning","count":5},
+  {"label":"提现审核","icon":"Wallet","count":12}
+]'),
+('dashboard_platform_stats', '[
+  {"label":"今日活跃用户","icon":"User","value":"8,956"},
+  {"label":"今日访问量","icon":"View","value":"32,856"},
+  {"label":"累计访问量","icon":"DataLine","value":"1,256,856"},
+  {"label":"系统运行天数","icon":"Timer","value":"328天"}
+]'),
+('finance_income_cards', '[
+  {"title":"平台收入","value":"¥1,285,600","sub":"本月 ¥285,600","rate":"12.5%","up":true,"icon":"Money","color":"#3b6ef5","bg":"#e8f0fe"},
+  {"title":"教师收入","value":"¥1,028,480","sub":"本月 ¥228,480","rate":"11.8%","up":true,"icon":"Wallet","color":"#16b777","bg":"#e6f8f0"},
+  {"title":"平台服务费","value":"¥257,120","sub":"本月 ¥57,120","rate":"15.2%","up":true,"icon":"Coin","color":"#f59a23","bg":"#fef3e6"},
+  {"title":"订单总金额","value":"¥1,542,720","sub":"本月 ¥342,720","rate":"13.6%","up":true,"icon":"Tickets","color":"#8b5cf6","bg":"#f1ebfe"}
+]'),
+('finance_income_trend', '{"months":["2023-12","2024-01","2024-02","2024-03","2024-04","2024-05"],"platform":[156000,172000,148000,198000,236000,285600],"teacher":[124800,137600,118400,158400,188800,228480]}'),
+('finance_income_source', '[
+  {"name":"一对一辅导","value":685600,"color":"#3b6ef5"},
+  {"name":"班课课程","value":342100,"color":"#16b777"},
+  {"name":"竞赛辅导","value":156300,"color":"#f59a23"},
+  {"name":"兴趣课程","value":101600,"color":"#8b5cf6"}
+]');
