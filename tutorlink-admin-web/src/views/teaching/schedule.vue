@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { lessonTagMap } from '@/mock/teaching'
+import { lessonTagMap } from '@/constants'
 import { teachingApi } from '@/api'
 
 // 默认定位到有排课数据的 2024-05-23

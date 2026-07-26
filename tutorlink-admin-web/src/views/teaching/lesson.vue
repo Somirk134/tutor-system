@@ -119,7 +119,7 @@
 import { onMounted, ref } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { lessonTagMap } from '@/mock/teaching'
+import { lessonTagMap } from '@/constants'
 import { teachingApi } from '@/api'
 
 type LessonRow = Record<string, any>

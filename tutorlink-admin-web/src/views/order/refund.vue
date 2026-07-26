@@ -90,7 +90,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { refundTagMap } from '@/mock/orders'
+import { refundTagMap } from '@/constants'
 import { orderApi } from '@/api'
 
 type RefundRow = Record<string, any>

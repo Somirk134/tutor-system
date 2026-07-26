@@ -105,7 +105,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { homeworkTagMap } from '@/mock/teaching'
+import { homeworkTagMap } from '@/constants'
 import { teachingApi } from '@/api'
 
 type HomeworkRow = Record<string, any>

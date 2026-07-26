@@ -105,7 +105,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { orderStatusOptions, orderTagMap } from '@/mock/orders'
+import { orderStatusOptions, orderTagMap } from '@/constants'
 import { orderApi } from '@/api'
 
 type OrderRow = Record<string, any>

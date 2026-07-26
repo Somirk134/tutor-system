@@ -54,7 +54,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Refresh, Download } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { billTypeOptions } from '@/mock/finance'
+import { billTypeOptions } from '@/constants'
 import { financeApi } from '@/api'
 
 type BillRow = Record<string, any>

@@ -228,7 +228,7 @@ import OrderStatusChart from './components/OrderStatusChart.vue'
 import UserGrowthChart from './components/UserGrowthChart.vue'
 import { dashboardApi } from '@/api'
 // 纯展示性 UI 配置（图标/配色/入口）仍取自本地常量
-import { quickActions, orderStatusTag } from '@/mock/dashboard'
+import { quickActions, orderStatusTag } from '@/constants'
 
 const dateRange = ref<[string, string]>(['2024-05-16', '2024-05-23'])
 const tradeTabs = ['今日', '近7日', '近30日']

@@ -60,7 +60,7 @@ import { onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import PageHeader from '@/components/PageHeader.vue'
-import { withdrawTagMap } from '@/mock/finance'
+import { withdrawTagMap } from '@/constants'
 import { financeApi } from '@/api'
 
 type WithdrawRow = Record<string, any>
