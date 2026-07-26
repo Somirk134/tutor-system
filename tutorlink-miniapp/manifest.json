@@ -1,29 +1,29 @@
 {
-  "name": "TutorLink家教平台",
-  "appid": "",
-  "description": "TutorLink 在线家教服务撮合平台（家长端/教师端/学生端）",
-  "versionName": "1.0.0",
-  "versionCode": "100",
-  "transformPx": false,
-  "vueVersion": "3",
-  "mp-weixin": {
-    "appid": "",
-    "setting": {
-      "urlCheck": false,
-      "es6": true,
-      "postcss": true,
-      "minified": true
+    "name" : "TutorLink家教平台",
+    "appid" : "__UNI__B41AB60",
+    "description" : "TutorLink 在线家教服务撮合平台（家长端/教师端/学生端）",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    "transformPx" : false,
+    "vueVersion" : "3",
+    "mp-weixin" : {
+        "appid" : "wx494f0a548b792f1a",
+        "setting" : {
+            "urlCheck" : false,
+            "es6" : true,
+            "postcss" : true,
+            "minified" : true
+        },
+        "usingComponents" : true,
+        "darkmode" : false
     },
-    "usingComponents": true,
-    "darkmode": false
-  },
-  "h5": {
-    "title": "TutorLink家教平台",
-    "router": {
-      "mode": "hash"
+    "h5" : {
+        "title" : "TutorLink家教平台",
+        "router" : {
+            "mode" : "hash"
+        }
+    },
+    "uniStatistics" : {
+        "enable" : false
     }
-  },
-  "uniStatistics": {
-    "enable": false
-  }
 }
