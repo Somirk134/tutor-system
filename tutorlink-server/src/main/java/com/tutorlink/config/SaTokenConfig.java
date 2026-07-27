@@ -1,6 +1,7 @@
 package com.tutorlink.config;
 
 import cn.dev33.satoken.interceptor.SaInterceptor;
+import cn.dev33.satoken.router.SaRouter;
 import cn.dev33.satoken.stp.StpUtil;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
@@ -20,10 +21,21 @@ public class SaTokenConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // 除登录接口外，其余接口均需登录（管理端 /admin/**、小程序端 /mini/**）
-        registry.addInterceptor(new SaInterceptor(handle -> StpUtil.checkLogin()))
+        // 除登录接口外，其余接口均需登录（管理端 /admin/**、小程序端 /mini/**）；支付回调由微信服务器调用，靠验签鉴权
+        registry.addInterceptor(new SaInterceptor(handle -> {
+                    StpUtil.checkLogin();
+                    // 管理端按模块权限码校验（sys_role.perms，超管 "*" 通配；/admin/auth/** 为登录态公共接口不限）
+                    SaRouter.match("/admin/dashboard/**", r -> StpUtil.checkPermission("dashboard"));
+                    SaRouter.match("/admin/users/**", r -> StpUtil.checkPermission("user"));
+                    SaRouter.match("/admin/courses/**", r -> StpUtil.checkPermission("course"));
+                    SaRouter.match("/admin/orders/**", r -> StpUtil.checkPermission("order"));
+                    SaRouter.match("/admin/teaching/**", r -> StpUtil.checkPermission("teaching"));
+                    SaRouter.match("/admin/finance/**", r -> StpUtil.checkPermission("finance"));
+                    SaRouter.match("/admin/content/**", r -> StpUtil.checkPermission("content"));
+                    SaRouter.match("/admin/system/**", r -> StpUtil.checkPermission("system"));
+                }))
                 .addPathPatterns("/**")
-                .excludePathPatterns("/admin/auth/login", "/mini/auth/**");
+                .excludePathPatterns("/admin/auth/login", "/mini/auth/**", "/mini/pay/notify");
     }
 
     @Bean

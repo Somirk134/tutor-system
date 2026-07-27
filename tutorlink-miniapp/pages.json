@@ -201,6 +201,12 @@
       }
     },
     {
+      "path": "pages/teacher/homework-review/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/teacher/profile/index",
       "style": {
         "navigationStyle": "custom"

@@ -79,7 +79,10 @@
           <el-descriptions-item label="提交时间">{{ current.submitTime || '未提交' }}</el-descriptions-item>
           <el-descriptions-item label="提交附件">
             <template v-if="current.attachments && current.attachments.length">
-              <div v-for="(a, i) in current.attachments" :key="i">{{ a }}</div>
+              <div v-for="(a, i) in current.attachments" :key="i">
+                <el-link v-if="isUrl(a)" :href="a" target="_blank" type="primary">{{ fileName(a) }}</el-link>
+                <span v-else>{{ a }}</span>
+              </div>
             </template>
             <span v-else class="empty-text">暂无附件</span>
           </el-descriptions-item>
@@ -159,6 +162,10 @@ const tagStyle = (status: string) => {
   const t = homeworkTagMap[status]
   return t ? { color: t.color, background: t.bg } : {}
 }
+
+// 附件展示：URL 显为可点击链接，兼容历史数据的纯文件名
+const isUrl = (v: string) => /^https?:\/\//.test(v)
+const fileName = (v: string) => (v.includes('/') ? v.substring(v.lastIndexOf('/') + 1) : v)
 
 // 详情与批改
 const detailVisible = ref(false)

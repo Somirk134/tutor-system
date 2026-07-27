@@ -19,6 +19,14 @@ export function fetchStudentCourseDetail(id) {
   return get('/mini/student/courses/' + id)
 }
 
+export function fetchBookingSlots(courseId, date) {
+  return get('/mini/student/booking/slots', { courseId, date })
+}
+
+export function createBooking(data) {
+  return post('/mini/student/booking', data)
+}
+
 export function fetchMyCourses(status) {
   return get('/mini/student/courses', status && status !== '全部' ? { status } : {})
 }
@@ -39,6 +47,18 @@ export function submitHomework(id, attachments) {
   return post('/mini/student/homework/' + id + '/submit', { attachments })
 }
 
+export function fetchPracticeHome() {
+  return get('/mini/student/practice/home')
+}
+
+export function fetchPracticeQuestions(params) {
+  return get('/mini/student/practice/questions', params)
+}
+
+export function submitPractice(data) {
+  return post('/mini/student/practice/submit', data)
+}
+
 export function fetchMistakes(subject) {
   return get('/mini/student/mistakes', subject && subject !== '全部' ? { subject } : {})
 }
@@ -49,6 +69,11 @@ export function fetchStudyCenter() {
 
 export function fetchStudentMessages() {
   return get('/mini/student/messages')
+}
+
+// 标记消息已读：传 id 单条，不传全部已读
+export function readStudentMessages(id) {
+  return post('/mini/student/messages/read', id ? { id } : {})
 }
 
 export function fetchStudentProfile() {

@@ -94,3 +94,43 @@ export function get(url, data) {
 export function post(url, data) {
   return request({ url, method: 'POST', data })
 }
+
+/**
+ * 文件上传（MinIO）：上传本地临时文件到 /mini/common/upload，返回 { url, name }
+ * @param {string} filePath 本地临时文件路径（chooseImage/chooseMessageFile 结果）
+ * @param {string} dir 业务目录：homework/cover/avatar/common
+ */
+export function uploadFile(filePath, dir) {
+  return new Promise((resolve, reject) => {
+    uni.uploadFile({
+      url: BASE_URL + '/mini/common/upload',
+      filePath,
+      name: 'file',
+      formData: { dir: dir || 'common' },
+      header: {
+        satoken: getToken()
+      },
+      success: (res) => {
+        let body = {}
+        try {
+          body = JSON.parse(res.data || '{}')
+        } catch (e) {
+          body = {}
+        }
+        if (body.code === 200) {
+          resolve(body.data)
+        } else if (body.code === 401 || res.statusCode === 401) {
+          toLogin()
+          reject(body)
+        } else {
+          uni.showToast({ title: body.message || '上传失败', icon: 'none' })
+          reject(body)
+        }
+      },
+      fail: (err) => {
+        uni.showToast({ title: '网络异常，请确认后端服务已启动', icon: 'none' })
+        reject(err)
+      }
+    })
+  })
+}

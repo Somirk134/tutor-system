@@ -7,6 +7,11 @@ server:
 spring:
   application:
     name: tutorlink-server
+  servlet:
+    multipart:
+      # 文件上传大小限制（作业附件 / 课程封面 / 头像）
+      max-file-size: 20MB
+      max-request-size: 20MB
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/tutorlink?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
@@ -25,6 +30,33 @@ mybatis-plus:
     log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     banner: false
+
+# MinIO 对象存储（Docker 启动：容器 tutorlink-minio，API 9000 / 控制台 9001，bucket 已设公共读）
+minio:
+  endpoint: http://localhost:9000
+  access-key: minioadmin
+  secret-key: minioadmin
+  bucket: tutorlink
+
+# 微信小程序 + 微信支付（凭证留空时自动回落 mock 登录 / mock 支付，不影响演示）
+wechat:
+  miniapp:
+    # 小程序 AppID / AppSecret（mp.weixin.qq.com -> 开发管理 -> 开发设置），填入后 wx-login 走真实 code2Session
+    app-id: ""
+    app-secret: ""
+  pay:
+    # 全部填齐并置 true 后启用真实 JSAPI 支付
+    enabled: false
+    # 商户号（pay.weixin.qq.com -> 账户中心）
+    mchid: ""
+    # APIv3 密钥（账户中心 -> API 安全 -> APIv3 密钥）
+    api-v3-key: ""
+    # 商户 API 证书序列号（API 安全 -> API 证书）
+    merchant-serial-number: ""
+    # 商户 API 私钥文件 apiclient_key.pem 的绝对路径
+    private-key-path: ""
+    # 支付结果回调地址（需公网 HTTPS；本地开发可留空占位，靠前端支付后主动查单确认）
+    notify-url: ""
 
 # Sa-Token 配置
 sa-token:

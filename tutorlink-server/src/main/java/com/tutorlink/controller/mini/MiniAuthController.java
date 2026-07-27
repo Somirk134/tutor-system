@@ -1,6 +1,5 @@
 package com.tutorlink.controller.mini;
 
-import cn.dev33.satoken.secure.SaSecureUtil;
 import cn.dev33.satoken.stp.StpUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.tutorlink.common.BizException;
@@ -9,6 +8,7 @@ import com.tutorlink.entity.WxUser;
 import com.tutorlink.entity.WxUserIdentity;
 import com.tutorlink.mapper.WxUserIdentityMapper;
 import com.tutorlink.mapper.WxUserMapper;
+import com.tutorlink.service.WxMiniAuthService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
  * 小程序端 认证与身份
- * 微信登录为 mock 模式：不请求微信服务器，用 code 生成 mock openid
+ * 微信登录：已配置 AppID/AppSecret 时走真实 code2Session，否则回落 mock（code 取 md5 生成 openid）
  */
 @RestController
 @RequestMapping("/mini/auth")
@@ -42,16 +42,17 @@ public class MiniAuthController {
     private WxUserMapper wxUserMapper;
     @Resource
     private WxUserIdentityMapper identityMapper;
+    @Resource
+    private WxMiniAuthService wxMiniAuthService;
 
-    /** 微信登录（mock）：code -> mock openid，注册/查找用户并颁发 satoken */
+    /** 微信登录：code -> openid（真实/mock 由凭证配置决定），注册/查找用户并颁发 satoken */
     @PostMapping("/wx-login")
     public Result<Map<String, Object>> wxLogin(@RequestBody Map<String, String> body) {
         String code = body.get("code");
         if (code == null || code.isEmpty()) {
             throw new BizException("缺少登录凭证 code");
         }
-        // mock openid：对 code 取 md5，保证同一 code 幂等；新 openid 自动注册新用户
-        String openid = "mock-" + SaSecureUtil.md5(code).substring(0, 16);
+        String openid = wxMiniAuthService.resolveOpenid(code);
         WxUser user = wxUserMapper.selectOne(new LambdaQueryWrapper<WxUser>()
                 .eq(WxUser::getOpenid, openid));
         if (user == null) {

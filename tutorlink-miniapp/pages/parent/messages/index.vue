@@ -15,14 +15,23 @@
       </view>
     </view>
 
+    <!-- 未读统计 + 全部已读 -->
+    <view class="msg-bar" v-if="unread > 0">
+      <text class="t-sub">{{ unread }} 条未读</text>
+      <text class="msg-bar__btn" @click="readAll">全部已读</text>
+    </view>
+
     <!-- 消息列表 -->
-    <view class="card msg" v-for="(m, i) in messages" :key="i">
+    <view class="card msg" v-for="(m, i) in messages" :key="i" @click="onRead(m)">
       <view class="msg__icon" :style="{ background: m.bg }">
         <tl-icon :name="m.icon" :size="38" :color="m.color" />
       </view>
       <view class="flex-1" style="margin-left:20rpx;">
         <view class="flex-between">
-          <text class="msg__title">{{ m.title }}</text>
+          <view class="msg__title-wrap">
+            <view class="msg__dot" v-if="m.unread"></view>
+            <text class="msg__title">{{ m.title }}</text>
+          </view>
           <text class="t-sub">{{ m.time }}</text>
         </view>
         <view class="t-sub" style="margin-top:8rpx;">{{ m.desc }}</view>
@@ -36,21 +45,46 @@
 </template>
 
 <script>
-import { fetchParentMessages } from '@/api/parent.js'
+import { fetchParentMessages, readParentMessages } from '@/api/parent.js'
 
 export default {
   data() {
     return {
       cats: [],
-      messages: []
+      messages: [],
+      unread: 0
     }
   },
   onShow() {
-    fetchParentMessages().then(data => {
-      // 后端不返回颜色，前端补齐固定的图标底色
-      this.cats = data.cats.map(c => ({ ...c, bg: '#EAF0FF', color: '#2B4ACB' }))
-      this.messages = data.messages.map(m => ({ ...m, bg: '#EAF0FF', color: '#2B4ACB' }))
-    })
+    this.loadData()
+  },
+  methods: {
+    async loadData() {
+      try {
+        const data = await fetchParentMessages()
+        // 后端不返回颜色，前端补齐固定的图标底色
+        this.cats = (data.cats || []).map(c => ({ ...c, bg: '#EAF0FF', color: '#2B4ACB' }))
+        this.messages = (data.messages || []).map(m => ({ ...m, bg: '#EAF0FF', color: '#2B4ACB' }))
+        this.unread = Number(data.unread || 0)
+      } catch (e) {
+        // 请求层已统一提示
+      }
+    },
+    // 点击未读消息标记已读
+    async onRead(m) {
+      if (!m.unread) return
+      try {
+        await readParentMessages(m.id)
+        this.loadData()
+      } catch (e) {}
+    },
+    // 全部标记已读
+    async readAll() {
+      try {
+        await readParentMessages()
+        this.loadData()
+      } catch (e) {}
+    }
   }
 }
 </script>
@@ -91,6 +125,28 @@ export default {
 .msg {
   display: flex;
   align-items: center;
+}
+.msg-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 32rpx 0;
+}
+.msg-bar__btn {
+  font-size: 24rpx;
+  color: #2B4ACB;
+}
+.msg__title-wrap {
+  display: flex;
+  align-items: center;
+}
+.msg__dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #E5484D;
+  margin-right: 10rpx;
+  flex-shrink: 0;
 }
 .msg__icon {
   width: 80rpx;

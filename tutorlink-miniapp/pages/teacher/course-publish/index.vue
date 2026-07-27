@@ -50,6 +50,16 @@
     <view class="card">
       <view class="t-title">课程详情</view>
       <view class="form-item">
+        <text class="form-item__label">课程封面</text>
+        <view class="cover-box" @click="pickCover">
+          <image v-if="form.cover" class="cover-box__img" :src="form.cover" mode="aspectFill" />
+          <view v-else class="cover-box__empty">
+            <tl-icon name="plus" :size="44" color="#A8B2C4" />
+            <text class="cover-box__tip">{{ coverUploading ? '上传中...' : '上传封面图' }}</text>
+          </view>
+        </view>
+      </view>
+      <view class="form-item">
         <text class="form-item__label">课程简介</text>
         <textarea class="form-item__textarea" v-model="form.intro" placeholder="请输入课程简介（不超过200字）" placeholder-class="ph" maxlength="200" />
       </view>
@@ -71,6 +81,7 @@
 
 <script>
 import { publishTeacherCourse } from '@/api/teacher.js'
+import { uploadFile } from '@/utils/request.js'
 
 export default {
   data() {
@@ -78,6 +89,7 @@ export default {
       subjects: ['高中数学', '初中数学', '高中英语', '初中英语', '高中物理', '竞赛数学'],
       grades: ['初一', '初二', '初三', '高一', '高二', '高三'],
       submitting: false,
+      coverUploading: false,
       form: {
         name: '',
         subject: '',
@@ -86,7 +98,8 @@ export default {
         type: '一对一',
         price: '',
         intro: '',
-        content: ''
+        content: '',
+        cover: ''
       }
     }
   },
@@ -104,6 +117,25 @@ export default {
         itemList: this.grades,
         success: (res) => {
           this.form.grade = this.grades[res.tapIndex]
+        }
+      })
+    },
+    pickCover() {
+      if (this.coverUploading) {
+        return
+      }
+      uni.chooseImage({
+        count: 1,
+        success: async (res) => {
+          this.coverUploading = true
+          try {
+            const data = await uploadFile(res.tempFilePaths[0], 'cover')
+            this.form.cover = data.url
+          } catch (e) {
+            // 上传失败已由请求层统一提示
+          } finally {
+            this.coverUploading = false
+          }
         }
       })
     },
@@ -130,7 +162,8 @@ export default {
           grade: this.form.grade,
           mode: this.form.mode + ' · ' + this.form.type,
           price: this.form.price,
-          intro: this.form.intro || this.form.content
+          intro: this.form.intro || this.form.content,
+          cover: this.form.cover
         })
         uni.showToast({ title: '已提交审核', icon: 'none' })
         setTimeout(() => {
@@ -184,6 +217,30 @@ export default {
   height: 160rpx;
   padding: 20rpx 24rpx;
   font-size: 26rpx;
+}
+.cover-box {
+  width: 240rpx;
+  height: 160rpx;
+  background: #F5F7FB;
+  border-radius: 14rpx;
+  overflow: hidden;
+}
+.cover-box__img {
+  width: 100%;
+  height: 100%;
+}
+.cover-box__empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.cover-box__tip {
+  font-size: 24rpx;
+  color: #A8B2C4;
+  margin-top: 10rpx;
 }
 .ph {
   color: #A8B2C4;

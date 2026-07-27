@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import Layout from '@/layout/index.vue'
-import { getToken } from '@/api/request'
+import { getToken, getAdmin } from '@/api/request'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -60,7 +60,19 @@ const router = createRouter({
   routes
 })
 
-// 登录守卫：未登录一律去登录页，已登录访问登录页则回首页
+// 路径前缀 -> 模块权限码（与后端 SaTokenConfig 拦截口径一致）
+const PERM_PREFIX: Record<string, string> = {
+  '/dashboard': 'dashboard',
+  '/user': 'user',
+  '/course': 'course',
+  '/order': 'order',
+  '/teaching': 'teaching',
+  '/finance': 'finance',
+  '/content': 'content',
+  '/system': 'system'
+}
+
+// 登录守卫：未登录一律去登录页，已登录访问登录页则回首页；无模块权限时重定向个人中心
 router.beforeEach((to) => {
   const logged = !!getToken()
   if (!logged && to.path !== '/login') {
@@ -68,6 +80,14 @@ router.beforeEach((to) => {
   }
   if (logged && to.path === '/login') {
     return { path: '/' }
+  }
+  if (logged) {
+    const perms = getAdmin()?.perms || []
+    const hasPerm = (code: string) => perms.includes('*') || perms.includes(code)
+    const prefix = Object.keys(PERM_PREFIX).find(p => to.path === p || to.path.startsWith(p + '/'))
+    if (prefix && !hasPerm(PERM_PREFIX[prefix])) {
+      return hasPerm('dashboard') && to.path !== '/dashboard' ? { path: '/dashboard' } : { path: '/profile' }
+    }
   }
   return true
 })

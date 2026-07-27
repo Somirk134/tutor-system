@@ -105,7 +105,8 @@ export default {
         { icon: 'book', label: '课程管理', url: '/pages/teacher/courses/index' },
         { icon: 'list', label: '订单管理', url: '/pages/teacher/orders/index' },
         { icon: 'calendar', label: '排课管理', url: '/pages/teacher/schedule/index' },
-        { icon: 'wallet', label: '收入管理', url: '/pages/teacher/income/index' }
+        { icon: 'wallet', label: '收入管理', url: '/pages/teacher/income/index' },
+        { icon: 'edit', label: '作业批改', url: '/pages/teacher/homework-review/index' }
       ],
       income: { today: '0.00', sub: '', todayLessons: 0, pendingOrders: 0, students: 0 },
       lessons: []
@@ -242,6 +243,8 @@ export default {
 
 .entries {
   display: flex;
+  flex-wrap: wrap;
+  row-gap: 24rpx;
   padding: 28rpx 12rpx;
 }
 .entries__item {

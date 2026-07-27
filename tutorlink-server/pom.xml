@@ -65,6 +65,20 @@
         </dependency>
         -->
 
+        <!-- 微信支付官方 SDK（JSAPI 下单 / 查单 / 回调验签），未配置商户凭证时业务自动回落 mock 支付 -->
+        <dependency>
+            <groupId>com.github.wechatpay-apiv3</groupId>
+            <artifactId>wechatpay-java</artifactId>
+            <version>0.2.15</version>
+        </dependency>
+
+        <!-- MinIO 对象存储（文件上传：作业附件 / 课程封面 / 头像） -->
+        <dependency>
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>8.5.10</version>
+        </dependency>
+
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>

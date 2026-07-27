@@ -28,12 +28,12 @@
         router
         class="sidebar-menu"
       >
-        <el-menu-item index="/dashboard">
+        <el-menu-item v-if="hasPerm('dashboard')" index="/dashboard">
           <el-icon><HomeFilled /></el-icon>
           <template #title>数据概览</template>
         </el-menu-item>
 
-        <el-sub-menu v-for="group in menuGroups" :key="group.title" :index="group.title">
+        <el-sub-menu v-for="group in visibleGroups" :key="group.title" :index="group.title">
           <template #title>
             <el-icon><component :is="group.icon" /></el-icon>
             <span>{{ group.title }}</span>
@@ -44,11 +44,11 @@
           </el-menu-item>
         </el-sub-menu>
 
-        <el-menu-item index="/system/role">
+        <el-menu-item v-if="hasPerm('system')" index="/system/role">
           <el-icon><Lock /></el-icon>
           <template #title>角色权限</template>
         </el-menu-item>
-        <el-menu-item index="/system/setting">
+        <el-menu-item v-if="hasPerm('system')" index="/system/setting">
           <el-icon><Setting /></el-icon>
           <template #title>系统设置</template>
         </el-menu-item>
@@ -60,16 +60,22 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
+import { getAdmin } from '@/api/request'
 
 defineProps<{ collapsed: boolean }>()
 
 const route = useRoute()
 const activeMenu = computed(() => route.path)
 
+// 当前管理员模块权限（sys_role.perms，"*" 为全部）
+const perms = getAdmin()?.perms || []
+const hasPerm = (code: string) => perms.includes('*') || perms.includes(code)
+
 const menuGroups = [
   {
     title: '用户管理',
     icon: 'User',
+    perm: 'user',
     children: [
       { path: '/user/student', title: '学生管理', icon: 'User' },
       { path: '/user/parent', title: '家长管理', icon: 'Avatar' },
@@ -79,6 +85,7 @@ const menuGroups = [
   {
     title: '课程管理',
     icon: 'Notebook',
+    perm: 'course',
     children: [
       { path: '/course/list', title: '课程管理', icon: 'Notebook' },
       { path: '/course/category', title: '课程分类', icon: 'Menu' },
@@ -88,6 +95,7 @@ const menuGroups = [
   {
     title: '订单管理',
     icon: 'Tickets',
+    perm: 'order',
     children: [
       { path: '/order/list', title: '订单管理', icon: 'Tickets' },
       { path: '/order/review', title: '评价管理', icon: 'ChatDotSquare' },
@@ -97,6 +105,7 @@ const menuGroups = [
   {
     title: '课堂管理',
     icon: 'Reading',
+    perm: 'teaching',
     children: [
       { path: '/teaching/lesson', title: '课堂管理', icon: 'VideoCamera' },
       { path: '/teaching/homework', title: '作业管理', icon: 'EditPen' },
@@ -107,6 +116,7 @@ const menuGroups = [
   {
     title: '财务管理',
     icon: 'Wallet',
+    perm: 'finance',
     children: [
       { path: '/finance/income', title: '收入管理', icon: 'Money' },
       { path: '/finance/withdraw', title: '提现管理', icon: 'CreditCard' },
@@ -116,6 +126,7 @@ const menuGroups = [
   {
     title: '内容管理',
     icon: 'Collection',
+    perm: 'content',
     children: [
       { path: '/content/notice', title: '公告管理', icon: 'Bell' },
       { path: '/content/banner', title: '轮播图管理', icon: 'Picture' },
@@ -124,6 +135,8 @@ const menuGroups = [
   }
 ]
 
+// 按权限过滤可见菜单组
+const visibleGroups = computed(() => menuGroups.filter(g => hasPerm(g.perm)))
 </script>
 
 <style scoped>

@@ -27,6 +27,10 @@ export function payOrder(orderId) {
   return post('/mini/parent/orders/' + orderId + '/pay')
 }
 
+export function confirmPayOrder(orderId) {
+  return post('/mini/parent/orders/' + orderId + '/pay-confirm')
+}
+
 export function fetchOrders(status) {
   return get('/mini/parent/orders', status && status !== '全部' ? { status } : {})
 }
@@ -61,6 +65,11 @@ export function removeFavorite(teacherId) {
 
 export function fetchParentMessages() {
   return get('/mini/parent/messages')
+}
+
+// 标记消息已读：传 id 单条，不传全部已读
+export function readParentMessages(id) {
+  return post('/mini/parent/messages/read', id ? { id } : {})
 }
 
 export function fetchParentProfile() {

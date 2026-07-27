@@ -1,6 +1,7 @@
 package com.tutorlink.controller.mini;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.tutorlink.common.BizException;
 import com.tutorlink.common.Result;
 import com.tutorlink.entity.Course;
@@ -36,14 +37,18 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /**
  * 小程序端 教师身份接口：工作台/课程管理/订单/课表/授课/课堂记录/学生管理/收入/评价/消息
@@ -158,6 +163,7 @@ public class MiniTeacherController {
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", c.getId());
             item.put("name", c.getName());
+            item.put("cover", c.getCover() == null ? "" : c.getCover());
             item.put("price", c.getPriceNum() == null ? 0 : c.getPriceNum().intValue());
             // 浏览量演示口径：报名人数 x 8
             int students = c.getStudents() == null ? 0 : c.getStudents();
@@ -216,6 +222,7 @@ public class MiniTeacherController {
         course.setStudents(0);
         course.setTags(new ArrayList<>());
         course.setOutline(new ArrayList<>());
+        course.setCover(str(body.get("cover")));
         courseMapper.insert(course);
 
         // 同步写入审核表，进入管理后台课程审核流；审核通过后按课程名同步上线
@@ -227,7 +234,7 @@ public class MiniTeacherController {
         audit.setPrice(course.getPrice());
         audit.setHours(0);
         audit.setIntro(course.getIntro());
-        audit.setCover("");
+        audit.setCover(course.getCover());
         audit.setSubmitTime(course.getPublishTime());
         audit.setStatus("待审核");
         audit.setRemark("");
@@ -287,6 +294,19 @@ public class MiniTeacherController {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("metrics", metrics);
         data.put("ranks", ranks);
+        // 数据趋势：成交量按已完成订单真实分桶，浏览/咨询与指标同口径推导（x8 / x2）
+        List<OrderInfo> finished = orderInfoMapper.selectList(new LambdaQueryWrapper<OrderInfo>()
+                .eq(OrderInfo::getTeacher, teacher.getName())
+                .eq(OrderInfo::getStatus, "已完成"));
+        Map<String, Object> bucket = orderTrend(finished, o -> BigDecimal.ONE);
+        @SuppressWarnings("unchecked")
+        List<BigDecimal> dealValues = (List<BigDecimal>) bucket.get("values");
+        Map<String, Object> trend = new LinkedHashMap<>();
+        trend.put("labels", bucket.get("labels"));
+        trend.put("deals", dealValues.stream().map(BigDecimal::intValue).toList());
+        trend.put("views", dealValues.stream().map(v -> v.intValue() * 8).toList());
+        trend.put("consults", dealValues.stream().map(v -> v.intValue() * 2).toList());
+        data.put("trend", trend);
         return Result.ok(data);
     }
 
@@ -537,6 +557,91 @@ public class MiniTeacherController {
         return Result.ok(null);
     }
 
+    // ==================== 作业批改 ====================
+
+    /** 作业列表：按批改状态过滤（待批改/已批改/待提交） */
+    @GetMapping("/homeworks")
+    public Result<Map<String, Object>> homeworks(@RequestParam(required = false) String status) {
+        Teacher teacher = currentTeacher();
+        List<Homework> all = homeworkMapper.selectList(new LambdaQueryWrapper<Homework>()
+                .eq(Homework::getTeacher, teacher.getName())
+                .orderByDesc(Homework::getId));
+
+        long pending = all.stream().filter(h -> "已提交".equals(h.getSubmitStatus())
+                && !"已批改".equals(h.getReviewStatus())).count();
+        long reviewed = all.stream().filter(h -> "已批改".equals(h.getReviewStatus())).count();
+        long waiting = all.size() - pending - reviewed;
+
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (Homework h : all) {
+            String show = "已批改".equals(h.getReviewStatus()) ? "已批改"
+                    : ("已提交".equals(h.getSubmitStatus()) ? "待批改" : "待提交");
+            if (StringUtils.hasText(status) && !"全部".equals(status) && !status.equals(show)) {
+                continue;
+            }
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", h.getId());
+            item.put("lessonNo", h.getLessonNo());
+            item.put("course", h.getCourse());
+            item.put("student", h.getStudent());
+            item.put("requirement", h.getRequirement());
+            item.put("submitTime", h.getSubmitTime());
+            item.put("status", show);
+            item.put("statusCls", switch (show) {
+                case "已批改" -> "tag-green";
+                case "待批改" -> "tag-orange";
+                default -> "tag-gray";
+            });
+            item.put("attachments", h.getAttachments() == null ? List.of() : h.getAttachments());
+            item.put("remark", h.getRemark() == null ? "" : h.getRemark());
+            list.add(item);
+        }
+
+        Map<String, Object> stats = new LinkedHashMap<>();
+        stats.put("pending", pending);
+        stats.put("reviewed", reviewed);
+        stats.put("waiting", waiting);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("stats", stats);
+        data.put("list", list);
+        return Result.ok(data);
+    }
+
+    /** 批改作业：写入批语并置为已批改，通知学生与家长（管理后台作业管理同步可见） */
+    @PostMapping("/homeworks/{id}/review")
+    public Result<Void> reviewHomework(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Teacher teacher = currentTeacher();
+        Homework hw = homeworkMapper.selectById(id);
+        if (hw == null || !teacher.getName().equals(hw.getTeacher())) {
+            throw new BizException("作业不存在");
+        }
+        if (!"已提交".equals(hw.getSubmitStatus())) {
+            throw new BizException("学生尚未提交作业");
+        }
+        String remark = str(body.get("remark"));
+        if (!StringUtils.hasText(remark)) {
+            throw new BizException("请填写批语");
+        }
+        hw.setReviewStatus("已批改");
+        hw.setRemark(remark);
+        homeworkMapper.updateById(hw);
+
+        // 站内消息通知学生与家长（同课堂记录推送模式）
+        String now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
+        Student student = studentMapper.selectOne(new LambdaQueryWrapper<Student>()
+                .eq(Student::getName, hw.getStudent()).last("LIMIT 1"));
+        if (student != null) {
+            sendMessage("student", student.getId(), "课程", "edit", "作业批改",
+                    teacher.getName() + "批改了《" + hw.getCourse() + "》作业，快去查看批语", now);
+            Long parentId = parentIdOfStudent(student.getId());
+            if (parentId != null) {
+                sendMessage("parent", parentId, "课程", "edit", "作业批改",
+                        hw.getStudent() + "的《" + hw.getCourse() + "》作业已批改", now);
+            }
+        }
+        return Result.ok(null);
+    }
+
     // ==================== 学生管理 ====================
 
     /** 学生管理：统计 + 按辅导状态过滤列表（基于 lesson 表聚合） */
@@ -610,6 +715,8 @@ public class MiniTeacherController {
         data.put("month", month.setScale(2, RoundingMode.HALF_UP).toPlainString());
         data.put("total", teacher.getIncome() == null ? "" : teacher.getIncome().replace("¥", ""));
         data.put("records", records);
+        // 收入趋势：已完成订单金额真实分桶
+        data.put("trend", orderTrend(finished, o -> o.getAmountNum() == null ? BigDecimal.ZERO : o.getAmountNum()));
         return Result.ok(data);
     }
 
@@ -701,13 +808,32 @@ public class MiniTeacherController {
             item.put("title", m.getTitle());
             item.put("desc", m.getContent());
             item.put("time", m.getTime());
+            item.put("unread", Integer.valueOf(0).equals(m.getIsRead()));
             list.add(item);
         }
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("cats", cats);
         data.put("messages", list);
+        data.put("unread", all.stream().filter(m -> Integer.valueOf(0).equals(m.getIsRead())).count());
         return Result.ok(data);
+    }
+
+    /** 标记消息已读：传 id 单条，不传全部已读（仅限本人消息） */
+    @PostMapping("/messages/read")
+    public Result<Void> readMessages(@RequestBody(required = false) Map<String, Object> body) {
+        Teacher teacher = currentTeacher();
+        LambdaUpdateWrapper<Message> wrapper = new LambdaUpdateWrapper<Message>()
+                .eq(Message::getRole, "teacher")
+                .eq(Message::getRefId, teacher.getId())
+                .eq(Message::getIsRead, 0)
+                .set(Message::getIsRead, 1);
+        Object id = body == null ? null : body.get("id");
+        if (id != null) {
+            wrapper.eq(Message::getId, Long.valueOf(id.toString()));
+        }
+        messageMapper.update(null, wrapper);
+        return Result.ok(null);
     }
 
     // ==================== 我的 ====================
@@ -810,6 +936,55 @@ public class MiniTeacherController {
                         .eq(OrderInfo::getStatus, "已完成")).stream()
                 .map(o -> o.getAmountNum() == null ? BigDecimal.ZERO : o.getAmountNum())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    /** 订单趋势分桶：以最近一笔订单日期为终点，27 天按 3 天一桶共 9 点，返回 {labels, values} */
+    private Map<String, Object> orderTrend(List<OrderInfo> orders, Function<OrderInfo, BigDecimal> valueOf) {
+        LocalDate end = null;
+        for (OrderInfo o : orders) {
+            LocalDate d = orderDate(o);
+            if (d != null && (end == null || d.isAfter(end))) {
+                end = d;
+            }
+        }
+        if (end == null) {
+            end = LocalDate.now();
+        }
+        LocalDate start = end.minusDays(26);
+        BigDecimal[] sums = new BigDecimal[9];
+        Arrays.fill(sums, BigDecimal.ZERO);
+        for (OrderInfo o : orders) {
+            LocalDate d = orderDate(o);
+            if (d == null || d.isBefore(start) || d.isAfter(end)) {
+                continue;
+            }
+            int idx = Math.min((int) ChronoUnit.DAYS.between(start, d) / 3, 8);
+            sums[idx] = sums[idx].add(valueOf.apply(o));
+        }
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MM-dd");
+        List<String> labels = new ArrayList<>();
+        List<BigDecimal> values = new ArrayList<>();
+        for (int i = 0; i < 9; i++) {
+            labels.add(start.plusDays(i * 3L).format(fmt));
+            values.add(sums[i].setScale(2, RoundingMode.HALF_UP));
+        }
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("labels", labels);
+        data.put("values", values);
+        return data;
+    }
+
+    /** 订单归属日期：优先支付时间，无则取下单时间 */
+    private LocalDate orderDate(OrderInfo o) {
+        String t = StringUtils.hasText(o.getPayTime()) && !"—".equals(o.getPayTime()) ? o.getPayTime() : o.getCreateTime();
+        if (!StringUtils.hasText(t) || t.length() < 10) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(t.substring(0, 10));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /** 好评率 = 平均评分 x 20，如 4.9 -> 98% */

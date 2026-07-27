@@ -1,6 +1,7 @@
 package com.tutorlink.controller.mini;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.tutorlink.common.BizException;
 import com.tutorlink.common.Result;
 import com.tutorlink.entity.Course;
@@ -13,6 +14,7 @@ import com.tutorlink.entity.Report;
 import com.tutorlink.entity.Schedule;
 import com.tutorlink.entity.Student;
 import com.tutorlink.entity.Teacher;
+import com.tutorlink.entity.WxUser;
 import com.tutorlink.mapper.CourseMapper;
 import com.tutorlink.mapper.FavoriteMapper;
 import com.tutorlink.mapper.LessonMapper;
@@ -23,7 +25,9 @@ import com.tutorlink.mapper.ReportMapper;
 import com.tutorlink.mapper.ScheduleMapper;
 import com.tutorlink.mapper.StudentMapper;
 import com.tutorlink.mapper.TeacherMapper;
+import com.tutorlink.mapper.WxUserMapper;
 import com.tutorlink.service.MiniIdentityService;
+import com.tutorlink.service.WxPayService;
 import jakarta.annotation.Resource;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -77,6 +81,10 @@ public class MiniParentController {
     private FavoriteMapper favoriteMapper;
     @Resource
     private MessageMapper messageMapper;
+    @Resource
+    private WxUserMapper wxUserMapper;
+    @Resource
+    private WxPayService wxPayService;
 
     // ==================== 首页 ====================
 
@@ -244,7 +252,7 @@ public class MiniParentController {
         return Result.ok(orderView(order, c));
     }
 
-    /** 模拟支付：待支付 -> 待确认（等待老师确认排课） */
+    /** 支付：真实模式返回 wx.requestPayment 参数；未配置商户凭证时回落 mock 直接支付成功 */
     @PostMapping("/orders/{id}/pay")
     public Result<Map<String, Object>> payOrder(@PathVariable Long id) {
         OrderInfo order = orderInfoMapper.selectById(id);
@@ -254,13 +262,53 @@ public class MiniParentController {
         if (!"待支付".equals(order.getStatus())) {
             throw new BizException("订单状态不支持支付");
         }
+        Course c = courseMapper.selectOne(new LambdaQueryWrapper<Course>()
+                .eq(Course::getName, order.getCourse()).last("LIMIT 1"));
+        Map<String, Object> data = new LinkedHashMap<>();
+        if (!wxPayService.enabled()) {
+            // mock 支付：待支付 -> 待确认（等待老师确认排课）
+            markOrderPaid(order);
+            data.put("payType", "mock");
+            data.put("order", orderView(order, c));
+            return Result.ok(data);
+        }
+        // 真实 JSAPI 支付：需要当前登录用户的真实 openid
+        WxUser wxUser = wxUserMapper.selectById(MiniAuthHelper.currentUserId());
+        if (wxUser == null || wxUser.getOpenid() == null || wxUser.getOpenid().startsWith("mock-")) {
+            throw new BizException("当前为演示登录账号，请配置小程序 AppID/AppSecret 后重新登录再支付");
+        }
+        Map<String, Object> payParams = wxPayService.createJsapiPayment(
+                order.getOrderNo(), order.getCourse(), order.getAmountNum(), wxUser.getOpenid());
+        data.put("payType", "wxpay");
+        data.put("payParams", payParams);
+        data.put("order", orderView(order, c));
+        return Result.ok(data);
+    }
+
+    /** 支付结果确认：主动向微信查单（本地无公网回调时的兜底），已支付则推进订单状态 */
+    @PostMapping("/orders/{id}/pay-confirm")
+    public Result<Map<String, Object>> confirmPay(@PathVariable Long id) {
+        OrderInfo order = orderInfoMapper.selectById(id);
+        if (order == null) {
+            throw new BizException("订单不存在");
+        }
+        if ("待支付".equals(order.getStatus())) {
+            if (!wxPayService.isPaid(order.getOrderNo())) {
+                throw new BizException("支付未完成");
+            }
+            markOrderPaid(order);
+        }
+        Course c = courseMapper.selectOne(new LambdaQueryWrapper<Course>()
+                .eq(Course::getName, order.getCourse()).last("LIMIT 1"));
+        return Result.ok(orderView(order, c));
+    }
+
+    /** 支付成功落库：待支付 -> 待确认 */
+    private void markOrderPaid(OrderInfo order) {
         order.setStatus("待确认");
         order.setPayWay("微信支付");
         order.setPayTime(LocalDateTime.now().format(TIME_FMT));
         orderInfoMapper.updateById(order);
-        Course c = courseMapper.selectOne(new LambdaQueryWrapper<Course>()
-                .eq(Course::getName, order.getCourse()).last("LIMIT 1"));
-        return Result.ok(orderView(order, c));
     }
 
     /** 我的订单列表，tab“待上课”对应库中“待确认” */
@@ -510,6 +558,23 @@ public class MiniParentController {
         return Result.ok(buildMessageData(list));
     }
 
+    /** 标记消息已读：传 id 单条，不传全部已读（仅限本人消息） */
+    @PostMapping("/messages/read")
+    public Result<Void> readMessages(@RequestBody(required = false) Map<String, Object> body) {
+        Long parentId = currentParentId();
+        LambdaUpdateWrapper<Message> wrapper = new LambdaUpdateWrapper<Message>()
+                .eq(Message::getRole, "parent")
+                .eq(Message::getRefId, parentId)
+                .eq(Message::getIsRead, 0)
+                .set(Message::getIsRead, 1);
+        Object id = body == null ? null : body.get("id");
+        if (id != null) {
+            wrapper.eq(Message::getId, Long.valueOf(id.toString()));
+        }
+        messageMapper.update(null, wrapper);
+        return Result.ok(null);
+    }
+
     // ==================== 我的 ====================
 
     /** 家长个人信息 */
@@ -689,11 +754,13 @@ public class MiniParentController {
             item.put("title", m.getTitle());
             item.put("desc", m.getContent());
             item.put("time", m.getTime());
+            item.put("unread", Integer.valueOf(0).equals(m.getIsRead()));
             messages.add(item);
         }
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("cats", cats);
         data.put("messages", messages);
+        data.put("unread", list.stream().filter(m -> Integer.valueOf(0).equals(m.getIsRead())).count());
         return data;
     }
 }

@@ -12,7 +12,7 @@
           <view class="t-title" style="font-size:32rpx;">{{ hw.title }}</view>
           <view class="t-sub" style="margin-top:8rpx;">{{ hw.desc }}</view>
         </view>
-        <text class="tag" :class="submitted ? 'tag-green' : 'tag-orange'">{{ submitted ? '已提交' : '待提交' }}</text>
+        <text class="tag" :class="reviewed ? 'tag-green' : (submitted ? 'tag-blue' : 'tag-orange')">{{ reviewed ? '已批改' : (submitted ? '已提交' : '待提交') }}</text>
       </view>
       <view class="divider"></view>
       <view class="hw__req">
@@ -40,9 +40,9 @@
       </view>
 
       <!-- 已选文件 -->
-      <view class="hw__file" v-for="(f, i) in uploaded" :key="i">
+      <view class="hw__file" v-for="(f, i) in uploaded" :key="i" @click="preview(f)">
         <tl-icon name="file-text" :size="30" color="#2B4ACB" />
-        <text class="hw__file-name">{{ f }}</text>
+        <text class="hw__file-name">{{ fileName(f) }}</text>
         <tl-icon name="check-circle" :size="28" color="#22A06B" />
       </view>
 
@@ -57,9 +57,14 @@
           <tl-icon :name="submitted ? 'check' : 'clock'" :size="40" color="#ffffff" />
         </view>
         <view style="margin-left:22rpx;">
-          <view class="hw__status-title">{{ submitted ? '已提交' : '尚未提交' }}</view>
-          <view class="t-sub" style="margin-top:6rpx;">{{ submitted ? (hw.remark ? '老师批语：' + hw.remark : '等待老师批改') : '请在截止时间前完成提交' }}</view>
+          <view class="hw__status-title">{{ reviewed ? '已批改' : (submitted ? '已提交' : '尚未提交') }}</view>
+          <view class="t-sub" style="margin-top:6rpx;">{{ submitted ? (reviewed ? '老师已完成批改，查看下方批语' : '等待老师批改') : '请在截止时间前完成提交' }}</view>
         </view>
+      </view>
+      <!-- 批改结果 -->
+      <view class="hw__remark" v-if="reviewed && hw.remark">
+        <text class="hw__remark-label">老师批语</text>
+        <text class="hw__remark-text">{{ hw.remark }}</text>
       </view>
     </view>
   </view>
@@ -67,12 +72,15 @@
 
 <script>
 import { fetchHomework, submitHomework } from '@/api/student.js'
+import { uploadFile } from '@/utils/request.js'
 
 export default {
   data() {
     return {
       way: 0,
       submitted: false,
+      reviewed: false,
+      uploading: false,
       uploaded: [],
       hw: {}
     }
@@ -86,6 +94,7 @@ export default {
         const data = await fetchHomework(lessonNo)
         this.hw = data
         this.submitted = data.submitStatus === '已提交'
+        this.reviewed = data.reviewStatus === '已批改'
         this.uploaded = data.attachments || []
       } catch (e) {
         // 未登录等异常由请求层统一处理
@@ -101,17 +110,57 @@ export default {
         // 异常由请求层统一提示
       }
     },
+    /** 选择本地文件 → 逐个上传 MinIO 拿 URL → 提交作业 */
+    async uploadAndSubmit(tempPaths) {
+      if (this.uploading) {
+        return
+      }
+      this.uploading = true
+      uni.showLoading({ title: '上传中...', mask: true })
+      try {
+        const urls = []
+        for (const path of tempPaths) {
+          const data = await uploadFile(path, 'homework')
+          urls.push(data.url)
+        }
+        uni.hideLoading()
+        await this.doSubmit(urls)
+      } catch (e) {
+        uni.hideLoading()
+        // 上传/提交异常已由请求层统一提示
+      } finally {
+        this.uploading = false
+      }
+    },
     upload() {
       if (this.way === 0) {
         uni.chooseImage({
           count: 3,
           success: (res) => {
-            const files = res.tempFilePaths.map((_, i) => '作业照片_' + (i + 1) + '.jpg')
-            this.doSubmit(files)
+            this.uploadAndSubmit(res.tempFilePaths)
           }
         })
       } else {
-        this.doSubmit(['函数练习作业.pdf'])
+        // 从聊天会话选择 PDF 文件（微信小程序限制，无法直接读本地磁盘）
+        uni.chooseMessageFile({
+          count: 1,
+          type: 'file',
+          extension: ['pdf'],
+          success: (res) => {
+            this.uploadAndSubmit(res.tempFiles.map((f) => f.path))
+          }
+        })
+      }
+    },
+    /** 附件展示名：URL 取最后一段，兼容历史数据的纯文件名 */
+    fileName(f) {
+      const s = String(f || '')
+      return s.includes('/') ? s.substring(s.lastIndexOf('/') + 1) : s
+    },
+    preview(f) {
+      const s = String(f || '')
+      if (/\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(s)) {
+        uni.previewImage({ urls: this.uploaded.filter((u) => /\.(jpg|jpeg|png|gif|webp|bmp)$/i.test(u)), current: s })
       }
     }
   }
@@ -214,5 +263,24 @@ export default {
   font-size: 30rpx;
   font-weight: 700;
   color: #1F2A44;
+}
+.hw__remark {
+  margin-top: 22rpx;
+  background: #F0FAF4;
+  border-radius: 16rpx;
+  padding: 20rpx;
+  display: flex;
+  flex-direction: column;
+}
+.hw__remark-label {
+  font-size: 24rpx;
+  color: #2E9E63;
+  font-weight: 600;
+}
+.hw__remark-text {
+  font-size: 26rpx;
+  color: #33415C;
+  margin-top: 8rpx;
+  line-height: 1.6;
 }
 </style>

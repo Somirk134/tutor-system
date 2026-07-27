@@ -78,14 +78,11 @@ export default {
       month: '0.00',
       total: '0.00',
       records: [],
-      trendData: [420, 300, 560, 480, 720, 640, 900, 860, 1100]
+      trend: { labels: [], values: [] }
     }
   },
   onShow() {
     this.loadData()
-  },
-  onReady() {
-    this.drawTrend()
   },
   methods: {
     async loadData() {
@@ -95,6 +92,8 @@ export default {
         this.month = data.month
         this.total = data.total
         this.records = data.records || []
+        this.trend = data.trend || { labels: [], values: [] }
+        this.$nextTick(() => this.drawTrend())
       } catch (e) {
         // 请求层已统一提示
       }
@@ -103,6 +102,8 @@ export default {
       uni.showToast({ title: '提现申请演示', icon: 'none' })
     },
     drawTrend() {
+      const data = (this.trend.values || []).map(Number)
+      if (!data.length) return
       const ctx = uni.createCanvasContext('trend', this)
       const W = 320
       const H = 160
@@ -110,8 +111,7 @@ export default {
       const padR = 10
       const padT = 15
       const padB = 25
-      const data = this.trendData
-      const max = Math.max(...data) * 1.2
+      const max = Math.max(...data, 1) * 1.2
       const stepX = (W - padL - padR) / (data.length - 1)
       const pts = data.map((v, i) => [
         padL + stepX * i,
@@ -145,13 +145,13 @@ export default {
       ctx.setStrokeStyle('#2B4ACB')
       ctx.setLineWidth(2)
       ctx.stroke()
-      // x轴标签
+      // x轴标签（后端分桶起始日，隔一个显示）
       ctx.setFontSize(9)
       ctx.setFillStyle('#A8B2C4')
       ctx.setTextAlign('center')
-      const labels = ['05-01', '05-04', '05-07', '05-10', '05-13', '05-16', '05-19', '05-22', '05-25']
+      const labels = this.trend.labels || []
       labels.forEach((l, i) => {
-        if (i % 2 === 0) ctx.fillText(l, pts[i][0], H - 8)
+        if (i % 2 === 0 && pts[i]) ctx.fillText(l, pts[i][0], H - 8)
       })
       ctx.draw()
     }

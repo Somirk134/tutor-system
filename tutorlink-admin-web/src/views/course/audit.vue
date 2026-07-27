@@ -68,8 +68,17 @@
         <div class="detail-section">
           <div class="detail-title">课程图片</div>
           <div class="cover-box">
-            <el-icon :size="30" color="#c0c4cc"><Picture /></el-icon>
-            <span>{{ current.cover }}</span>
+            <el-image
+              v-if="current.cover && /^https?:\/\//.test(current.cover)"
+              :src="current.cover"
+              :preview-src-list="[current.cover]"
+              fit="cover"
+              style="width: 120px; height: 80px; border-radius: 6px;"
+            />
+            <template v-else>
+              <el-icon :size="30" color="#c0c4cc"><Picture /></el-icon>
+              <span>{{ current.cover }}</span>
+            </template>
           </div>
         </div>
         <div v-if="current.status === '待审核'" class="detail-section">

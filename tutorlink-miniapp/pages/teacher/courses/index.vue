@@ -16,7 +16,8 @@
     <!-- 课程列表 -->
     <view class="card course" v-for="(c, i) in courses" :key="i">
       <view class="flex">
-        <tl-avatar :name="c.name" :size="100" :round="false" />
+        <image v-if="c.cover" class="course__cover" :src="c.cover" mode="aspectFill" />
+        <tl-avatar v-else :name="c.name" :size="100" :round="false" />
         <view class="flex-1" style="margin-left:20rpx;">
           <view class="flex-between">
             <text class="t-title" style="font-size:29rpx;">{{ c.name }}</text>
@@ -92,6 +93,12 @@ export default {
 </script>
 
 <style scoped>
+.course__cover {
+  width: 100rpx;
+  height: 100rpx;
+  border-radius: 24rpx;
+  flex-shrink: 0;
+}
 .tabs {
   display: flex;
   background: #ffffff;

@@ -58,7 +58,7 @@
     <!-- 底部操作 -->
     <view class="footer">
       <view class="footer__consult">咨询课程</view>
-      <view class="footer__book" @click="go('/pages/student/booking/index')">立即预约</view>
+      <view class="footer__book" @click="go('/pages/student/booking/index?courseId=' + course.id)">立即预约</view>
       <view class="safe-bottom"></view>
     </view>
     <view style="height:140rpx;"></view>

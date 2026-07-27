@@ -77,15 +77,8 @@ export default {
     return {
       metrics: { views: 0, consults: 0, deals: 0, income: 0 },
       ranks: [],
-      series: [
-        { color: '#22A06B', data: [40, 55, 45, 70, 60, 90, 80, 110, 100] },
-        { color: '#2B4ACB', data: [20, 28, 24, 40, 32, 52, 46, 66, 58] },
-        { color: '#F7A400', data: [8, 12, 10, 18, 15, 26, 22, 34, 30] }
-      ]
+      trend: { labels: [], views: [], consults: [], deals: [] }
     }
-  },
-  onReady() {
-    this.drawChart()
   },
   onShow() {
     this.loadData()
@@ -96,11 +89,20 @@ export default {
         const data = await fetchTeacherCourseData()
         this.metrics = data.metrics
         this.ranks = data.ranks
+        this.trend = data.trend || { labels: [], views: [], consults: [], deals: [] }
+        this.$nextTick(() => this.drawChart())
       } catch (e) {
         // 请求层已统一提示
       }
     },
     drawChart() {
+      const series = [
+        { color: '#22A06B', data: (this.trend.views || []).map(Number) },
+        { color: '#2B4ACB', data: (this.trend.consults || []).map(Number) },
+        { color: '#F7A400', data: (this.trend.deals || []).map(Number) }
+      ]
+      const n = series[0].data.length
+      if (!n) return
       const ctx = uni.createCanvasContext('dataTrend', this)
       const W = 320
       const H = 170
@@ -108,8 +110,7 @@ export default {
       const padR = 10
       const padT = 15
       const padB = 25
-      const max = 130
-      const n = this.series[0].data.length
+      const max = Math.max(...series.flatMap(s => s.data), 1) * 1.2
       const stepX = (W - padL - padR) / (n - 1)
 
       // 网格
@@ -123,7 +124,7 @@ export default {
         ctx.stroke()
       }
       // 各系列
-      this.series.forEach(s => {
+      series.forEach(s => {
         const pts = s.data.map((v, i) => [
           padL + stepX * i,
           padT + (H - padT - padB) * (1 - v / max)
@@ -144,13 +145,13 @@ export default {
         ctx.setLineWidth(2)
         ctx.stroke()
       })
-      // x轴标签
+      // x轴标签（后端分桶起始日，隔一个显示）
       ctx.setFontSize(9)
       ctx.setFillStyle('#A8B2C4')
       ctx.setTextAlign('center')
-      const labels = ['04-23', '04-30', '05-07', '05-14', '05-21']
+      const labels = this.trend.labels || []
       labels.forEach((l, i) => {
-        ctx.fillText(l, padL + ((W - padL - padR) / (labels.length - 1)) * i, H - 8)
+        if (i % 2 === 0) ctx.fillText(l, padL + stepX * i, H - 8)
       })
       ctx.draw()
     }

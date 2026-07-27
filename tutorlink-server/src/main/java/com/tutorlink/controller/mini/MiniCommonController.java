@@ -4,12 +4,15 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.tutorlink.common.Result;
 import com.tutorlink.entity.TeacherAudit;
 import com.tutorlink.mapper.TeacherAuditMapper;
+import com.tutorlink.service.FileStorageService;
 import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -18,7 +21,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 小程序端 通用接口：教师入驻申请（对接管理后台 teacher_audit 审核）
+ * 小程序端 通用接口：教师入驻申请（对接管理后台 teacher_audit 审核）、文件上传（MinIO）
  */
 @RestController
 @RequestMapping("/mini/common")
@@ -28,6 +31,21 @@ public class MiniCommonController {
 
     @Resource
     private TeacherAuditMapper teacherAuditMapper;
+
+    @Resource
+    private FileStorageService fileStorageService;
+
+    /** 文件上传（作业附件/课程封面/头像），存入 MinIO 后返回公开访问 URL */
+    @PostMapping("/upload")
+    public Result<Map<String, Object>> upload(@RequestParam("file") MultipartFile file,
+                                              @RequestParam(value = "dir", defaultValue = "common") String dir) {
+        MiniAuthHelper.currentUserId();
+        String url = fileStorageService.upload(file, dir);
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("url", url);
+        data.put("name", file.getOriginalFilename());
+        return Result.ok(data);
+    }
 
     /** 提交教师入驻申请，进入管理后台教师认证审核队列 */
     @PostMapping("/teacher-apply")

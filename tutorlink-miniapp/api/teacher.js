@@ -55,6 +55,14 @@ export function fetchTeacherStudents(status) {
   return get('/mini/teacher/students', status && status !== '全部学生' ? { status } : {})
 }
 
+export function fetchTeacherHomeworks(status) {
+  return get('/mini/teacher/homeworks', status && status !== '全部' ? { status } : {})
+}
+
+export function reviewTeacherHomework(id, remark) {
+  return post('/mini/teacher/homeworks/' + id + '/review', { remark })
+}
+
 export function fetchTeacherIncome() {
   return get('/mini/teacher/income')
 }
@@ -69,6 +77,11 @@ export function replyTeacherReview(id, reply) {
 
 export function fetchTeacherMessages() {
   return get('/mini/teacher/messages')
+}
+
+// 标记消息已读：传 id 单条，不传全部已读
+export function readTeacherMessages(id) {
+  return post('/mini/teacher/messages/read', id ? { id } : {})
 }
 
 export function fetchTeacherProfile() {
