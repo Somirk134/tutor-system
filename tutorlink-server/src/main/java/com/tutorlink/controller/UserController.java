@@ -6,19 +6,25 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tutorlink.common.BizException;
 import com.tutorlink.common.PageResult;
 import com.tutorlink.common.Result;
+import com.tutorlink.entity.Message;
 import com.tutorlink.entity.Parent;
 import com.tutorlink.entity.Student;
 import com.tutorlink.entity.Teacher;
 import com.tutorlink.entity.TeacherAudit;
+import com.tutorlink.entity.WxUserIdentity;
+import com.tutorlink.mapper.MessageMapper;
 import com.tutorlink.mapper.ParentMapper;
 import com.tutorlink.mapper.StudentMapper;
 import com.tutorlink.mapper.TeacherAuditMapper;
 import com.tutorlink.mapper.TeacherMapper;
+import com.tutorlink.mapper.WxUserIdentityMapper;
 import com.tutorlink.service.OpLogService;
 import jakarta.annotation.Resource;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Map;
 
 /**
@@ -37,6 +43,10 @@ public class UserController {
     private TeacherMapper teacherMapper;
     @Resource
     private TeacherAuditMapper teacherAuditMapper;
+    @Resource
+    private WxUserIdentityMapper wxUserIdentityMapper;
+    @Resource
+    private MessageMapper messageMapper;
     @Resource
     private OpLogService opLogService;
 
@@ -236,7 +246,7 @@ public class UserController {
         return Result.ok(teacherAuditMapper.selectById(id));
     }
 
-    /** 通过认证：审核记录置为已通过，同步教师认证状态；教师档案不存在时依据审核资料自动建档 */
+    /** 通过认证：审核记录置为已通过，同步教师认证状态；教师档案不存在时依据审核资料自动建档；小程序申请人自动绑定教师身份并推送站内消息 */
     @PostMapping("/teacher-audits/{id}/approve")
     public Result<Void> approveTeacher(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         TeacherAudit audit = requirePendingAudit(id);
@@ -248,13 +258,17 @@ public class UserController {
             teacher.setCertStatus("已认证");
             teacherMapper.updateById(teacher);
         } else {
-            teacherMapper.insert(buildTeacherFromAudit(audit));
+            teacher = buildTeacherFromAudit(audit);
+            teacherMapper.insert(teacher);
         }
+        bindApplicantTeacherIdentity(audit, teacher);
+        notifyApplicant(audit, "shield-check", "教师认证通过",
+                "恭喜，您的教师入驻申请已通过审核，可在身份管理中切换到教师身份开始授课");
         opLogService.record("教师管理", "通过教师认证审核（" + audit.getName() + "）");
         return Result.ok();
     }
 
-    /** 拒绝认证：必须填写拒绝原因 */
+    /** 拒绝认证：必须填写拒绝原因；小程序申请人已有教师身份时推送站内消息 */
     @PostMapping("/teacher-audits/{id}/reject")
     public Result<Void> rejectTeacher(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         TeacherAudit audit = requirePendingAudit(id);
@@ -270,11 +284,12 @@ public class UserController {
             teacher.setCertStatus("已拒绝");
             teacherMapper.updateById(teacher);
         }
+        notifyApplicant(audit, "info", "教师认证未通过", "很抱歉，您的入驻申请未通过审核：" + remark);
         opLogService.record("教师管理", "拒绝教师认证审核（" + audit.getName() + "）");
         return Result.ok();
     }
 
-    /** 要求补充资料：必须说明需补充的内容 */
+    /** 要求补充资料：必须说明需补充的内容；小程序申请人已有教师身份时推送站内消息 */
     @PostMapping("/teacher-audits/{id}/supplement")
     public Result<Void> supplementTeacher(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
         TeacherAudit audit = requirePendingAudit(id);
@@ -285,6 +300,7 @@ public class UserController {
         audit.setStatus("待补充");
         audit.setRemark(remark);
         teacherAuditMapper.updateById(audit);
+        notifyApplicant(audit, "file-text", "认证资料需补充", "您的入驻申请需补充资料：" + remark);
         opLogService.record("教师管理", "要求补充认证资料（" + audit.getName() + "）");
         return Result.ok();
     }
@@ -332,6 +348,50 @@ public class UserController {
         teacher.setFinishedOrders(0);
         teacher.setIncome("¥0.00");
         return teacher;
+    }
+
+    /** 审核通过后回填申请人的教师身份绑定（仅限小程序提交的申请） */
+    private void bindApplicantTeacherIdentity(TeacherAudit audit, Teacher teacher) {
+        if (audit.getWxUserId() == null || teacher == null || teacher.getId() == null) {
+            return;
+        }
+        WxUserIdentity identity = wxUserIdentityMapper.selectOne(new LambdaQueryWrapper<WxUserIdentity>()
+                .eq(WxUserIdentity::getUserId, audit.getWxUserId())
+                .eq(WxUserIdentity::getRole, "teacher").last("LIMIT 1"));
+        if (identity == null) {
+            identity = new WxUserIdentity();
+            identity.setUserId(audit.getWxUserId());
+            identity.setRole("teacher");
+            identity.setRefId(teacher.getId());
+            identity.setCreateTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+            wxUserIdentityMapper.insert(identity);
+        } else if (identity.getRefId() == null) {
+            identity.setRefId(teacher.getId());
+            wxUserIdentityMapper.updateById(identity);
+        }
+    }
+
+    /** 向小程序申请人推送审核结果消息（需已绑定教师身份，后台录入的申请静默跳过） */
+    private void notifyApplicant(TeacherAudit audit, String icon, String title, String content) {
+        if (audit.getWxUserId() == null) {
+            return;
+        }
+        WxUserIdentity identity = wxUserIdentityMapper.selectOne(new LambdaQueryWrapper<WxUserIdentity>()
+                .eq(WxUserIdentity::getUserId, audit.getWxUserId())
+                .eq(WxUserIdentity::getRole, "teacher").last("LIMIT 1"));
+        if (identity == null || identity.getRefId() == null) {
+            return;
+        }
+        Message message = new Message();
+        message.setRole("teacher");
+        message.setRefId(identity.getRefId());
+        message.setType("系统");
+        message.setIcon(icon);
+        message.setTitle(title);
+        message.setContent(content);
+        message.setTime(LocalDateTime.now().format(DateTimeFormatter.ofPattern("MM-dd")));
+        message.setIsRead(0);
+        messageMapper.insert(message);
     }
 
     private <T> T requireExist(T entity, String message) {

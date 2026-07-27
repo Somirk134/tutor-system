@@ -7,32 +7,97 @@
 
     <view class="result__body">
       <view class="result__icon">
-        <tl-icon name="check" :size="90" color="#ffffff" />
+        <tl-icon :name="ui.icon" :size="90" color="#ffffff" />
       </view>
-      <view class="result__title">申请已提交</view>
-      <view class="result__sub">我们将于 1-3 个工作日内审核您的资料</view>
-      <view class="result__sub">审核结果将通过消息通知您，请留意查收</view>
+      <view class="result__title">{{ ui.title }}</view>
+      <view class="result__sub" v-for="(s, i) in ui.subs" :key="i">{{ s }}</view>
+      <view class="result__remark" v-if="remark">
+        <text class="result__remark-label">审核意见</text>
+        <text class="result__remark-text">{{ remark }}</text>
+      </view>
     </view>
 
     <view class="result__foot">
-      <view class="result__btn" @click="done">我知道了</view>
+      <view class="result__btn" v-if="ui.action" @click="onAction">{{ ui.action }}</view>
+      <view class="result__btn result__btn--ghost" @click="done">我知道了</view>
     </view>
   </view>
 </template>
 
 <script>
 import { getStatusBarHeight } from '@/utils/system.js'
+import { fetchTeacherApplyProgress } from '@/api/common.js'
+
+// 各审核状态对应的展示文案与操作
+const STATUS_UI = {
+  待审核: {
+    icon: 'clock',
+    title: '申请审核中',
+    subs: ['我们将于 1-3 个工作日内审核您的资料', '审核结果将通过消息通知您，请留意查收'],
+    action: ''
+  },
+  待补充: {
+    icon: 'file-text',
+    title: '需补充资料',
+    subs: ['您的申请资料不完整，请按审核意见补充后重新提交'],
+    action: '去补充资料'
+  },
+  已拒绝: {
+    icon: 'close',
+    title: '申请未通过',
+    subs: ['很抱歉，您的入驻申请未通过审核', '您可以完善资料后重新申请'],
+    action: '重新申请'
+  },
+  已通过: {
+    icon: 'check',
+    title: '认证已通过',
+    subs: ['恭喜您成为 TutorLink 认证教师', '可在身份管理中切换到教师身份开始授课'],
+    action: '去切换身份'
+  }
+}
 
 export default {
   data() {
     return {
-      statusBarHeight: 20
+      statusBarHeight: 20,
+      status: '待审核',
+      remark: '',
+      submitTime: ''
+    }
+  },
+  computed: {
+    ui() {
+      return STATUS_UI[this.status] || STATUS_UI['待审核']
     }
   },
   created() {
     this.statusBarHeight = getStatusBarHeight()
   },
+  onShow() {
+    this.loadProgress()
+  },
   methods: {
+    loadProgress() {
+      fetchTeacherApplyProgress()
+        .then((data) => {
+          if (data.status && data.status !== '未提交') {
+            this.status = data.status
+            this.remark = data.remark || ''
+            this.submitTime = data.submitTime || ''
+          }
+        })
+        .catch(() => {
+          // 请求层已统一提示，保持默认待审核展示
+        })
+    },
+    onAction() {
+      if (this.status === '已通过') {
+        uni.navigateTo({ url: '/pages/common/identity-manage/index' })
+      } else {
+        // 待补充/已拒绝：回到申请表单重新提交
+        uni.navigateTo({ url: '/pages/common/teacher-apply/index' })
+      }
+    },
     done() {
       uni.reLaunch({ url: '/pages/parent/profile/index' })
     }
@@ -87,6 +152,25 @@ export default {
   color: rgba(255, 255, 255, 0.6);
   margin-top: 16rpx;
 }
+.result__remark {
+  margin-top: 40rpx;
+  padding: 24rpx 32rpx;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2rpx solid rgba(255, 255, 255, 0.14);
+  border-radius: 20rpx;
+  display: flex;
+  flex-direction: column;
+}
+.result__remark-label {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.5);
+}
+.result__remark-text {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.85);
+  margin-top: 10rpx;
+  line-height: 1.6;
+}
 .result__foot {
   padding: 0 56rpx 100rpx;
 }
@@ -101,5 +185,12 @@ export default {
   font-weight: 600;
   color: #122A54;
   box-shadow: 0 12rpx 32rpx rgba(0, 0, 0, 0.2);
+}
+.result__btn--ghost {
+  margin-top: 24rpx;
+  background: transparent;
+  border: 2rpx solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+  box-shadow: none;
 }
 </style>

@@ -59,6 +59,10 @@ export function submitPractice(data) {
   return post('/mini/student/practice/submit', data)
 }
 
+export function fetchPracticeRecords(params) {
+  return get('/mini/student/practice/records', params || {})
+}
+
 export function fetchMistakes(subject) {
   return get('/mini/student/mistakes', subject && subject !== '全部' ? { subject } : {})
 }

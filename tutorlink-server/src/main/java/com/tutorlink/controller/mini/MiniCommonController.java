@@ -1,6 +1,7 @@
 package com.tutorlink.controller.mini;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.tutorlink.common.BizException;
 import com.tutorlink.common.Result;
 import com.tutorlink.entity.TeacherAudit;
 import com.tutorlink.mapper.TeacherAuditMapper;
@@ -47,11 +48,22 @@ public class MiniCommonController {
         return Result.ok(data);
     }
 
-    /** 提交教师入驻申请，进入管理后台教师认证审核队列 */
+    /** 提交教师入驻申请，进入管理后台教师认证审核队列；待审核/已通过阻断重复提交，待补充时更新原申请重新送审 */
     @PostMapping("/teacher-apply")
     public Result<Map<String, Object>> submitApply(@RequestBody Map<String, Object> body) {
         Long userId = MiniAuthHelper.currentUserId();
-        TeacherAudit audit = new TeacherAudit();
+        TeacherAudit last = teacherAuditMapper.selectOne(new LambdaQueryWrapper<TeacherAudit>()
+                .eq(TeacherAudit::getWxUserId, userId)
+                .orderByDesc(TeacherAudit::getId)
+                .last("LIMIT 1"));
+        if (last != null && "待审核".equals(last.getStatus())) {
+            throw new BizException("已有申请正在审核中，请耐心等待");
+        }
+        if (last != null && "已通过".equals(last.getStatus())) {
+            throw new BizException("您已通过教师认证，无需重复申请");
+        }
+        boolean resubmit = last != null && "待补充".equals(last.getStatus());
+        TeacherAudit audit = resubmit ? last : new TeacherAudit();
         audit.setName(str(body, "name", "微信用户"));
         audit.setPhone(str(body, "phone", ""));
         audit.setIdCard(str(body, "idCard", ""));
@@ -65,7 +77,11 @@ public class MiniCommonController {
         audit.setStatus("待审核");
         audit.setRemark("");
         audit.setWxUserId(userId);
-        teacherAuditMapper.insert(audit);
+        if (resubmit) {
+            teacherAuditMapper.updateById(audit);
+        } else {
+            teacherAuditMapper.insert(audit);
+        }
 
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("auditId", audit.getId());

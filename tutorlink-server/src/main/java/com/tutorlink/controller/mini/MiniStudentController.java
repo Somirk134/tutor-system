@@ -2,6 +2,7 @@ package com.tutorlink.controller.mini;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.tutorlink.common.BizException;
 import com.tutorlink.common.Result;
 import com.tutorlink.entity.Course;
@@ -516,6 +517,35 @@ public class MiniStudentController {
         data.put("subjects", subjects);
         data.put("mistakeCount", mistakeCount);
         data.put("records", records);
+        return Result.ok(data);
+    }
+
+    /** 练习记录列表：全量分页 + 汇总统计（次数/题数/正确率） */
+    @GetMapping("/practice/records")
+    public Result<Map<String, Object>> practiceRecords(@RequestParam(defaultValue = "1") long page,
+                                                       @RequestParam(defaultValue = "20") long pageSize) {
+        Long studentId = currentStudentId();
+        Page<PracticeRecord> p = practiceRecordMapper.selectPage(new Page<>(page, pageSize),
+                new LambdaQueryWrapper<PracticeRecord>()
+                        .eq(PracticeRecord::getStudentId, studentId)
+                        .orderByDesc(PracticeRecord::getId));
+        List<PracticeRecord> all = practiceRecordMapper.selectList(new LambdaQueryWrapper<PracticeRecord>()
+                .eq(PracticeRecord::getStudentId, studentId));
+        int questionTotal = 0;
+        int correctTotal = 0;
+        for (PracticeRecord r : all) {
+            questionTotal += r.getQuestionCount() == null ? 0 : r.getQuestionCount();
+            correctTotal += r.getCorrectCount() == null ? 0 : r.getCorrectCount();
+        }
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("count", all.size());
+        summary.put("questionCount", questionTotal);
+        summary.put("correctCount", correctTotal);
+        summary.put("accuracy", questionTotal == 0 ? 0 : Math.round(correctTotal * 100.0 / questionTotal));
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("records", p.getRecords());
+        data.put("total", p.getTotal());
+        data.put("summary", summary);
         return Result.ok(data);
     }
 

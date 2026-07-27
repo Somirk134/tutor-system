@@ -43,7 +43,10 @@
 
       <!-- 最近练习 -->
       <view class="card" v-if="records.length">
-        <view class="t-title">最近练习</view>
+        <view class="flex-between">
+          <view class="t-title">最近练习</view>
+          <text class="log__more" @click="go('/pages/student/practice-records/index')">查看全部 ›</text>
+        </view>
         <view class="log" v-for="(r, i) in records" :key="i">
           <view class="flex-1">
             <view class="log__name">{{ r.name }}</view>
@@ -314,6 +317,10 @@ export default {
   display: flex;
   align-items: center;
   margin-top: 26rpx;
+}
+.log__more {
+  font-size: 24rpx;
+  color: #2B4ACB;
 }
 .log__name {
   font-size: 28rpx;

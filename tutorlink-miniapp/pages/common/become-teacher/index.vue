@@ -57,10 +57,9 @@ export default {
     apply() {
       fetchTeacherApplyProgress()
         .then((data) => {
-          if (data.status === '待审核') {
-            uni.showToast({ title: '申请审核中，请耐心等待', icon: 'none' })
-          } else if (data.status === '已通过') {
-            uni.showToast({ title: '您已通过教师认证', icon: 'none' })
+          // 已有申请记录：进入结果页查看真实进度（待审核/待补充/已拒绝/已通过）
+          if (data.status && data.status !== '未提交') {
+            uni.navigateTo({ url: '/pages/common/apply-result/index' })
           } else {
             uni.navigateTo({ url: '/pages/common/teacher-apply/index' })
           }

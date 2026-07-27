@@ -23,8 +23,8 @@ function GetJson($url, $token) {
   return $text | ConvertFrom-Json
 }
 
-# Known answer key of seed questions (id -> right option)
-$answerKey = @{ '1'='B'; '2'='A'; '3'='C'; '4'='C'; '5'='B' }
+# Known answer key of seed questions (id -> right option), incl. expanded math ids 14-17
+$answerKey = @{ '1'='B'; '2'='A'; '3'='C'; '4'='C'; '5'='B'; '14'='B'; '15'='A'; '16'='C'; '17'='A' }
 
 # STEP1 mock login as student
 $r1 = PostJson "$base/mini/auth/wx-login" @{ code = 'practice-verify-student' } $null
@@ -40,7 +40,7 @@ Write-Output "STEP1 PASS student login ok"
 $r2 = GetJson "$base/mini/student/practice/home" $token
 if ($r2.code -ne 200) { throw "STEP2 home fail: $($r2 | ConvertTo-Json -Compress)" }
 $math = $r2.data.subjects | Where-Object { $_.label -eq $shuXue }
-if (-not $math -or $math.count -ne 5) { throw "STEP2 expect math 5 questions, got $($math.count)" }
+if (-not $math -or $math.count -ne 9) { throw "STEP2 expect math 9 questions, got $($math.count)" }   # bank expanded to 30 (math=9)
 $baseMistakes = [int]$r2.data.mistakeCount
 Write-Output "STEP2 PASS home ok, subjects=$($r2.data.subjects.Count) baselineMistakes=$baseMistakes"
 

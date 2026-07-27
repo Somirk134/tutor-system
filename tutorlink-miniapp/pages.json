@@ -274,6 +274,12 @@
       }
     },
     {
+      "path": "pages/student/practice-records/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages/student/lesson-space/index",
       "style": {
         "navigationStyle": "custom"
